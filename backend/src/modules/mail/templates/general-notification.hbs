@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{{title}} - PCMS</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f0fdfa;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0fdfa;min-height:100vh;">
+    <tr>
+      <td align="center" style="padding:40px 20px;">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;border-radius:16px;overflow:hidden;box-shadow:0 10px 40px rgba(13,148,136,0.15);">
+          <!-- HEADER -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#0d9488 0%,#0f766e 100%);padding:40px 48px;text-align:center;">
+              <h1 style="margin:0;color:#ffffff;font-size:28px;font-weight:700;">🔔 PCMS</h1>
+              <p style="margin:6px 0 0;color:#ccfbf1;font-size:14px;">Pet Care Management System</p>
+            </td>
+          </tr>
+          <!-- BODY -->
+          <tr>
+            <td style="background:#ffffff;padding:48px 48px 32px;">
+              <p style="margin:0 0 6px;color:#6b7280;font-size:14px;">Xin chào,</p>
+              <h2 style="margin:0 0 20px;color:#134e4a;font-size:22px;font-weight:700;">{{customerName}}</h2>
+
+              <!-- Notification Card -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;margin-bottom:28px;">
+                <tr>
+                  <td style="padding:24px 28px;">
+                    <h3 style="margin:0 0 12px;color:#0f766e;font-size:16px;font-weight:700;">{{title}}</h3>
+                    <p style="margin:0;color:#374151;font-size:14px;line-height:1.8;">{{message}}</p>
+                  </td>
+                </tr>
+              </table>
+
+              {{#if actionUrl}}
+              <!-- CTA Button -->
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center">
+                    <a href="{{actionUrl}}" style="display:inline-block;background:linear-gradient(135deg,#0d9488,#0f766e);color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;padding:14px 40px;border-radius:50px;box-shadow:0 4px 15px rgba(13,148,136,0.4);">
+                      Xem chi tiết →
+                    </a>
+                  </td>
+                </tr>
+              </table>
+              {{/if}}
+            </td>
+          </tr>
+          <!-- FOOTER -->
+          <tr>
+            <td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+              <p style="margin:0 0 4px;color:#94a3b8;font-size:12px;">Đây là email tự động từ hệ thống PCMS, vui lòng không trả lời.</p>
+              <p style="margin:0;color:#cbd5e1;font-size:11px;">© 2025 PCMS - Pet Care Management System</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

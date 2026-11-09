@@ -1,0 +1,27 @@
+import { IsString, IsNotEmpty, Length, Matches } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+
+export class ResetPasswordDto {
+  @ApiProperty({ example: 'reset-token-123456', description: 'Token xác minh nhận được qua email' })
+  @IsString()
+  @IsNotEmpty({ message: 'Token đặt lại mật khẩu không được để trống' })
+  token!: string;
+
+  @ApiProperty({
+    example: 'NewPassword123!',
+    description: 'Mật khẩu mới (từ 8-72 ký tự, 1 chữ hoa, 1 số, 1 ký tự đặc biệt)',
+  })
+  @IsString()
+  @IsNotEmpty({ message: 'Mật khẩu mới không được để trống' })
+  @Length(8, 72, { message: 'Mật khẩu mới phải từ 8 đến 72 ký tự' })
+  @Matches(/^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).*$/, {
+    message:
+      'Mật khẩu mới phải chứa ít nhất 1 chữ hoa (A-Z), 1 chữ số (0-9), và 1 ký tự đặc biệt (!@#$%^&*)',
+  })
+  newPassword!: string;
+
+  @ApiProperty({ example: 'NewPassword123!', description: 'Xác nhận lại mật khẩu mới' })
+  @IsString()
+  @IsNotEmpty({ message: 'Xác nhận mật khẩu mới không được để trống' })
+  confirmPassword!: string;
+}
