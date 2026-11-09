@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Chào mừng bạn đến với PCMS</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f0fdfa;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0fdfa;min-height:100vh;">
+    <tr>
+      <td align="center" style="padding:40px 20px;">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;border-radius:16px;overflow:hidden;box-shadow:0 10px 40px rgba(13,148,136,0.15);">
+
+          <!-- HEADER -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#0d9488 0%,#0f766e 100%);padding:40px 48px;text-align:center;">
+              <img src="https://i.imgur.com/ZVA3e8u.png" alt="PCMS" style="height:48px;margin-bottom:16px;" onerror="this.style.display='none'" />
+              <h1 style="margin:0;color:#ffffff;font-size:28px;font-weight:700;letter-spacing:-0.5px;">🐾 PCMS</h1>
+              <p style="margin:6px 0 0;color:#ccfbf1;font-size:14px;font-weight:400;">Pet Care Management System</p>
+            </td>
+          </tr>
+
+          <!-- BODY -->
+          <tr>
+            <td style="background:#ffffff;padding:48px 48px 32px;">
+              <h2 style="margin:0 0 8px;color:#134e4a;font-size:22px;font-weight:700;">Chào mừng, {{fullName}}! 👋</h2>
+              <p style="margin:0 0 24px;color:#6b7280;font-size:15px;line-height:1.6;">
+                Tài khoản nhân viên của bạn đã được Quản trị viên tạo thành công trên hệ thống <strong>PCMS</strong>.
+                Dưới đây là thông tin đăng nhập tạm thời — vui lòng <strong style="color:#dc2626;">đổi mật khẩu ngay sau lần đăng nhập đầu tiên</strong>.
+              </p>
+
+              <!-- Credentials Card -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;margin-bottom:28px;">
+                <tr>
+                  <td style="padding:24px 28px;">
+                    <p style="margin:0 0 16px;color:#0f766e;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;">Thông tin tài khoản</p>
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="padding:6px 0;color:#6b7280;font-size:14px;width:120px;">Vai trò:</td>
+                        <td style="padding:6px 0;">
+                          <span style="background:#0d9488;color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:0.5px;">{{role}}</span>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 0;color:#6b7280;font-size:14px;">Email:</td>
+                        <td style="padding:6px 0;color:#134e4a;font-size:14px;font-weight:600;">{{email}}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:6px 0;color:#6b7280;font-size:14px;">Mật khẩu:</td>
+                        <td style="padding:6px 0;">
+                          <code style="background:#134e4a;color:#5eead4;font-family:'Courier New',monospace;font-size:16px;font-weight:700;padding:6px 14px;border-radius:6px;letter-spacing:1.5px;">{{tempPassword}}</code>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Warning Box -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#fff7ed;border-left:4px solid #f97316;border-radius:0 8px 8px 0;margin-bottom:32px;">
+                <tr>
+                  <td style="padding:14px 18px;color:#9a3412;font-size:13px;line-height:1.6;">
+                    ⚠️ <strong>Lưu ý bảo mật:</strong> Mật khẩu này chỉ dùng một lần. Bạn sẽ được yêu cầu thay đổi ngay khi đăng nhập. Không chia sẻ thông tin này với bất kỳ ai.
+                  </td>
+                </tr>
+              </table>
+
+              <!-- CTA Button -->
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center">
+                    <a href="{{loginUrl}}" style="display:inline-block;background:linear-gradient(135deg,#0d9488,#0f766e);color:#ffffff;text-decoration:none;font-size:15px;font-weight:700;padding:14px 40px;border-radius:50px;letter-spacing:0.3px;box-shadow:0 4px 15px rgba(13,148,136,0.4);">
+                      🚀 Đăng nhập ngay
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- FOOTER -->
+          <tr>
+            <td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+              <p style="margin:0 0 6px;color:#94a3b8;font-size:12px;line-height:1.6;">
+                Email này được gửi tự động từ hệ thống <strong>PCMS</strong>. Vui lòng không trả lời email này.
+              </p>
+              <p style="margin:0;color:#cbd5e1;font-size:11px;">© 2025 PCMS - Pet Care Management System. All rights reserved.</p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

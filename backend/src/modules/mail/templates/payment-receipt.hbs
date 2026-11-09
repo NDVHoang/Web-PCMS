@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Biên lai thanh toán - PCMS</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f0fdfa;font-family:'Segoe UI',Helvetica,Arial,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f0fdfa;min-height:100vh;">
+    <tr>
+      <td align="center" style="padding:40px 20px;">
+        <table width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;border-radius:16px;overflow:hidden;box-shadow:0 10px 40px rgba(13,148,136,0.15);">
+
+          <!-- HEADER -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#0d9488 0%,#0f766e 100%);padding:40px 48px;">
+              <table width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td>
+                    <h1 style="margin:0;color:#ffffff;font-size:26px;font-weight:700;">🧾 Biên lai thanh toán</h1>
+                    <p style="margin:4px 0 0;color:#ccfbf1;font-size:13px;">PCMS - Pet Care Management System</p>
+                  </td>
+                  <td align="right">
+                    <div style="background:rgba(255,255,255,0.15);border-radius:10px;padding:12px 18px;text-align:center;">
+                      <p style="margin:0;color:#ccfbf1;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.8px;">Mã hóa đơn</p>
+                      <p style="margin:4px 0 0;color:#ffffff;font-size:16px;font-weight:700;font-family:'Courier New',monospace;">{{invoiceId}}</p>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- BODY -->
+          <tr>
+            <td style="background:#ffffff;padding:40px 48px;">
+
+              <!-- Greeting & Summary -->
+              <p style="margin:0 0 6px;color:#134e4a;font-size:18px;font-weight:700;">Xin chào, {{customerName}}!</p>
+              <p style="margin:0 0 28px;color:#6b7280;font-size:14px;line-height:1.7;">
+                Cảm ơn bạn đã sử dụng dịch vụ tại <strong>PCMS</strong>. Biên lai thanh toán của bạn đã được xử lý thành công.
+              </p>
+
+              <!-- Payment Info Grid -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;margin-bottom:28px;">
+                <tr>
+                  <td style="padding:20px 24px 12px;">
+                    <p style="margin:0 0 14px;color:#0f766e;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;">Thông tin thanh toán</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:0 24px 20px;">
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="padding:7px 0;color:#6b7280;font-size:13px;width:45%;">Ngày thanh toán:</td>
+                        <td style="padding:7px 0;color:#134e4a;font-size:13px;font-weight:600;">{{paymentDate}}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:7px 0;color:#6b7280;font-size:13px;">Phương thức:</td>
+                        <td style="padding:7px 0;color:#134e4a;font-size:13px;font-weight:600;">{{paymentMethod}}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:7px 0;color:#6b7280;font-size:13px;">Trạng thái:</td>
+                        <td style="padding:7px 0;">
+                          <span style="background:#dcfce7;color:#166534;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;">✓ THÀNH CÔNG</span>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Invoice Items Table -->
+              <p style="margin:0 0 12px;color:#374151;font-size:14px;font-weight:700;">Chi tiết dịch vụ</p>
+              <table width="100%" cellpadding="0" cellspacing="0" style="border-radius:10px;overflow:hidden;border:1px solid #e5e7eb;margin-bottom:20px;">
+                <!-- Table Header -->
+                <tr style="background:#134e4a;">
+                  <td style="padding:12px 16px;color:#5eead4;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;width:50%;">Dịch vụ / Sản phẩm</td>
+                  <td style="padding:12px 16px;color:#5eead4;font-size:11px;font-weight:700;text-align:center;">SL</td>
+                  <td style="padding:12px 16px;color:#5eead4;font-size:11px;font-weight:700;text-align:right;">Đơn giá</td>
+                  <td style="padding:12px 16px;color:#5eead4;font-size:11px;font-weight:700;text-align:right;">Thành tiền</td>
+                </tr>
+                <!-- Table Rows -->
+                {{#each invoiceItems}}
+                <tr style="background:{{#if @odd}}#f9fafb{{else}}#ffffff{{/if}};border-top:1px solid #f3f4f6;">
+                  <td style="padding:13px 16px;color:#374151;font-size:13px;font-weight:500;">{{this.itemName}}</td>
+                  <td style="padding:13px 16px;color:#6b7280;font-size:13px;text-align:center;">{{this.quantity}}</td>
+                  <td style="padding:13px 16px;color:#6b7280;font-size:13px;text-align:right;white-space:nowrap;">{{this.unitPrice}}</td>
+                  <td style="padding:13px 16px;color:#134e4a;font-size:13px;font-weight:600;text-align:right;white-space:nowrap;">{{this.subtotal}}</td>
+                </tr>
+                {{/each}}
+              </table>
+
+              <!-- Total -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:linear-gradient(135deg,#0d9488,#0f766e);border-radius:12px;margin-bottom:32px;">
+                <tr>
+                  <td style="padding:20px 24px;">
+                    <table width="100%" cellpadding="0" cellspacing="0">
+                      <tr>
+                        <td style="color:#ccfbf1;font-size:15px;font-weight:600;">Tổng thanh toán</td>
+                        <td align="right" style="color:#ffffff;font-size:24px;font-weight:800;white-space:nowrap;">{{totalAmount}}</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- Thank you note -->
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0fdfa;border-left:4px solid #0d9488;border-radius:0 8px 8px 0;">
+                <tr>
+                  <td style="padding:14px 18px;color:#134e4a;font-size:13px;line-height:1.7;">
+                    🐾 Cảm ơn bạn đã tin tưởng dịch vụ chăm sóc thú cưng của chúng tôi. Nếu có thắc mắc về hóa đơn, vui lòng liên hệ với quầy lễ tân hoặc email <strong style="color:#0d9488;">support@pcms.com</strong>.
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- FOOTER -->
+          <tr>
+            <td style="background:#f8fafc;padding:24px 48px;border-top:1px solid #e2e8f0;text-align:center;">
+              <p style="margin:0 0 4px;color:#94a3b8;font-size:12px;">Biên lai điện tử này có giá trị như biên lai giấy.</p>
+              <p style="margin:0;color:#cbd5e1;font-size:11px;">© 2025 PCMS - Pet Care Management System</p>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
