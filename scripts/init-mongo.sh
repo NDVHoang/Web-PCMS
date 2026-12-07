@@ -3,7 +3,7 @@
 # Script khởi tạo MongoDB Replica Set và tạo databases
 echo "Khởi tạo MongoDB Replica Set..."
 
-mongosh << EOF
+mongosh << 'EOF'
 var config = {
     "_id": "rs0",
     "version": 1,
@@ -22,7 +22,7 @@ rs.status();
 db = db.getSiblingDB("pcms");
 db.createUser({
     user: "pcms_user",
-    pwd: "pcms_password123",
+    pwd: process.env.PCMS_MONGO_PASSWORD,
     roles: [
         {
             role: "readWrite",

@@ -32,7 +32,7 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
     await app.init();
 
     userModel = moduleFixture.get<Model<any>>(getModelToken('User'));
-    await userModel.updateOne({ email: 'staff.binh@pcms.com' }, { $set: { role: 'ADMIN' } });
+    await userModel.updateOne({ email: 'staff.binh@example.invalid' }, { $set: { role: 'ADMIN' } });
 
     // Clean up reviews, notifications, payments, bookings, appointments, medications, records, prescriptions
     const reviewModel = moduleFixture.get<Model<any>>(getModelToken('Review'));
@@ -65,18 +65,18 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
     // Login as Admin (Using staff since staff has permissions for inventory)
     const adminLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'staff.binh@pcms.com', password: 'Pcms@123456' });
+      .send({ email: 'staff.binh@example.invalid', password: process.env.SEED_PASSWORD });
     adminToken = adminLogin.body.data.tokens.accessToken;
 
     // Login as Owner
     const ownerLogin = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'owner.cuong@pcms.com', password: 'Pcms@123456' });
+      .send({ email: 'owner.cuong@example.invalid', password: process.env.SEED_PASSWORD });
 
     ownerToken = ownerLogin.body.data.tokens.accessToken;
 
     // Seed Owner user ID
-    const ownerUser = await userModel.findOne({ email: 'owner.cuong@pcms.com' }).exec();
+    const ownerUser = await userModel.findOne({ email: 'owner.cuong@example.invalid' }).exec();
     const ownerId = ownerUser?._id;
 
     // Seed test Medication & Inventory Batch for Medical Prescription calculations
@@ -613,7 +613,7 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
 
   afterAll(async () => {
     if (userModel) {
-      await userModel.updateOne({ email: 'staff.binh@pcms.com' }, { $set: { role: 'STAFF' } });
+      await userModel.updateOne({ email: 'staff.binh@example.invalid' }, { $set: { role: 'STAFF' } });
     }
     await app.close();
   });

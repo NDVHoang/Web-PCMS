@@ -3,7 +3,6 @@ import { Providers } from '@/providers';
 import '@/app/globals.css';
 import { Toaster } from 'sonner';
 
-
 export const metadata: Metadata = {
   title: 'PCMS - Pet Management Center System',
   description: 'Hệ thống quản lý Trung tâm Chăm sóc Thú cưng',

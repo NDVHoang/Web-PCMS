@@ -46,7 +46,7 @@ describe('Grooming & Spa (e2e)', () => {
     // Đăng nhập bằng tài khoản nhân viên đã được seed sẵn
     const loginRes = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'staff.binh@pcms.com', password: 'Pcms@123456' });
+      .send({ email: 'staff.binh@example.invalid', password: process.env.SEED_PASSWORD });
 
     staffToken = loginRes.body.data.tokens.accessToken;
 
@@ -482,15 +482,15 @@ describe('Grooming & Spa (e2e)', () => {
       // Đăng nhập tài khoản nhân viên Bính lấy token để thực thi quyền tiếp tiếp nhận
       const loginRes = await request(app.getHttpServer())
         .post('/api/v1/auth/login')
-        .send({ email: 'staff.binh@pcms.com', password: 'Pcms@123456' });
+        .send({ email: 'staff.binh@example.invalid', password: process.env.SEED_PASSWORD });
       staffToken = loginRes.body.data.tokens.accessToken;
 
       // Đảm bảo tồn tại chủ nuôi Cường
-      let owner = await userModel.findOne({ email: 'owner.cuong@pcms.com' }).exec();
+      let owner = await userModel.findOne({ email: 'owner.cuong@example.invalid' }).exec();
       if (!owner) {
         owner = new userModel({
           _id: new Types.ObjectId(ownerId),
-          email: 'owner.cuong@pcms.com',
+          email: 'owner.cuong@example.invalid',
           passwordHash: 'dummy',
           fullName: 'Trần Văn Cường',
           phone: '0933334444',

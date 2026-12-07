@@ -10,3 +10,8 @@ coverage/
 !.env.local.example
 uploads/
 *.log
+
+# Local data and migration worktrees
+backend/mr-output.json
+.pr-*/
+.import-*/

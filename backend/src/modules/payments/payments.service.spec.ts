@@ -148,6 +148,15 @@ describe('PaymentsService', () => {
   });
 
   describe('createCheckoutSession & Idempotency', () => {
+    const originalEnv = process.env;
+
+    beforeEach(() => {
+      process.env = { ...originalEnv, VNP_TMNCODE: 'TEST', VNP_HASHSECRET: 'unit-test-signing-key' };
+    });
+
+    afterEach(() => {
+      process.env = originalEnv;
+    });
     it('should return the existing gatewayCode when idempotency key (txId) matches', async () => {
       const mockPayment = {
         _id: new Types.ObjectId(),

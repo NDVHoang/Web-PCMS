@@ -40,7 +40,6 @@ export class AuthService {
 
     const accessToken = this.jwtService.sign(payload, {
       expiresIn: '24h',
-      secret: process.env.JWT_SECRET || 'itss-pcms-super-secret-key',
     });
     const refreshToken = crypto.randomUUID();
 
@@ -591,7 +590,6 @@ export class AuthService {
       },
       {
         expiresIn: '30m',
-        secret: process.env.JWT_SECRET || 'itss-pcms-super-secret-key',
       },
     );
 
@@ -633,9 +631,7 @@ export class AuthService {
 
     let payload: any;
     try {
-      payload = this.jwtService.verify(token, {
-        secret: process.env.JWT_SECRET || 'itss-pcms-super-secret-key',
-      });
+      payload = this.jwtService.verify(token);
     } catch (err) {
       throw new BadRequestException({
         code: 'RESET_TOKEN_EXPIRED',

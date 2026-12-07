@@ -40,7 +40,7 @@ describe('Appointments (Medical Booking & Concurrency) (e2e)', () => {
     // Đăng nhập bằng tài khoản nhân viên
     const loginRes = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'staff.binh@pcms.com', password: 'Pcms@123456' });
+      .send({ email: 'staff.binh@example.invalid', password: process.env.SEED_PASSWORD });
 
     staffToken = loginRes.body.data.tokens.accessToken;
 
