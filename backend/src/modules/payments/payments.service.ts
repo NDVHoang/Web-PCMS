@@ -33,8 +33,8 @@ export class PaymentsService {
 
   private get vnpayConfig() {
     return {
-      tmnCode: process.env.VNP_TMNCODE?.trim() || '',
-      secret: process.env.VNP_HASHSECRET?.trim() || '',
+      tmnCode: process.env.VNP_TMNCODE?.trim(),
+      secret: process.env.VNP_HASHSECRET?.trim(),
       vnpUrl: process.env.VNP_URL?.trim() || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
     };
   }
@@ -124,9 +124,11 @@ export class PaymentsService {
 
     const returnUrl = process.env.VNP_RETURNURL || 'http://localhost:3000/payments/vnpay-return';
 
+    const { tmnCode, secret, vnpUrl } = this.vnpayConfig;
+    if (!tmnCode || !secret) throw new BadRequestException('VNPay is not configured');
+
     let checkoutUrl = '';
     try {
-      const { tmnCode, secret, vnpUrl } = this.vnpayConfig;
 
       const date = new Date();
       const createDate = moment(date).tz('Asia/Ho_Chi_Minh').format('YYYYMMDDHHmmss');
@@ -197,6 +199,7 @@ export class PaymentsService {
 
   async handleWebhook(payload: any) {
     const { secret } = this.vnpayConfig;
+    if (!secret) throw new BadRequestException('VNPay is not configured');
 
     let vnp_Params = { ...payload };
     const secureHash = vnp_Params['vnp_SecureHash'];

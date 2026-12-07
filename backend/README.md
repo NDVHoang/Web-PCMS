@@ -96,3 +96,7 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
+For local development, copy the root .env.example to .env for Docker Compose, and backend/.env.example to backend/.env.local for NestJS. Set the Redis password in both files and set a random JWT_SECRET in the backend file. If Redis is already running, use its existing password. Set MONGODB_URI in the backend file for Atlas, and configure DNS_SERVERS only when the system resolver cannot resolve the Atlas SRV records. VNPay requires its merchant code and signing key in the backend environment.
+
+The sample data script src/seed-safe.ts requires SEED_PASSWORD and an empty database. Run e2e tests only with an explicit MONGODB_URI pointing to an isolated test database, since they write and delete records.

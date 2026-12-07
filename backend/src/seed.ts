@@ -1,4 +1,4 @@
-import * as mongoose from 'mongoose';
+import mongoose from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import * as dotenv from 'dotenv';
 import { fakerVI as faker } from '@faker-js/faker';
@@ -139,16 +139,18 @@ async function dropAll() {
 async function seedUsersAndPets() {
   console.log('--- 1. Seeding Users & Pets ---');
   const hashCost = 10;
-  const defaultPasswordHash = await bcrypt.hash('123456', hashCost);
-  const testPasswordHash = await bcrypt.hash('Pcms@123456', hashCost);
+  const password = process.env.SEED_PASSWORD;
+  if (!password) throw new Error('Set SEED_PASSWORD before seeding');
+  const defaultPasswordHash = await bcrypt.hash(password, hashCost);
+  const testPasswordHash = defaultPasswordHash;
 
   const fixedUsers = [
-    { email: 'admin@pcms.vn', passwordHash: defaultPasswordHash, fullName: 'Quản trị viên', phone: '0900000000', role: UserRole.ADMIN, status: AccountStatus.ACTIVE, permissions: ['*'], mustChangePassword: false, failedAttempts: 0 },
-    { email: 'doctor@pcms.vn', passwordHash: defaultPasswordHash, fullName: 'Bác sĩ Chính', phone: '0900000001', role: UserRole.DOCTOR, status: AccountStatus.ACTIVE, permissions: ['pet:read', 'medical:read', 'medical:write', 'prescription:write'], mustChangePassword: false, failedAttempts: 0 },
-    { email: 'staff@pcms.vn', passwordHash: defaultPasswordHash, fullName: 'Nhân viên Chính', phone: '0900000002', role: UserRole.STAFF, status: AccountStatus.ACTIVE, permissions: ['pet:read', 'inventory:read'], mustChangePassword: false, failedAttempts: 0 },
-    { email: 'owner@pcms.vn', passwordHash: defaultPasswordHash, fullName: 'Khách hàng Chính', phone: '0900000003', role: UserRole.OWNER, status: AccountStatus.ACTIVE, permissions: ['pet:read'], mustChangePassword: false, failedAttempts: 0 },
-    { email: 'staff.binh@pcms.com', passwordHash: testPasswordHash, fullName: 'Staff Bính', phone: '0900000004', role: UserRole.STAFF, status: AccountStatus.ACTIVE, permissions: ['pet:read', 'inventory:read'], mustChangePassword: false, failedAttempts: 0 },
-    { email: 'owner.cuong@pcms.com', passwordHash: testPasswordHash, fullName: 'Owner Cường', phone: '0900000005', role: UserRole.OWNER, status: AccountStatus.ACTIVE, permissions: ['pet:read'], mustChangePassword: false, failedAttempts: 0 },
+    { email: 'admin@example.invalid', passwordHash: defaultPasswordHash, fullName: 'Quản trị viên', phone: '0900000000', role: UserRole.ADMIN, status: AccountStatus.ACTIVE, permissions: ['*'], mustChangePassword: false, failedAttempts: 0 },
+    { email: 'doctor@example.invalid', passwordHash: defaultPasswordHash, fullName: 'Bác sĩ Chính', phone: '0900000001', role: UserRole.DOCTOR, status: AccountStatus.ACTIVE, permissions: ['pet:read', 'medical:read', 'medical:write', 'prescription:write'], mustChangePassword: false, failedAttempts: 0 },
+    { email: 'staff@example.invalid', passwordHash: defaultPasswordHash, fullName: 'Nhân viên Chính', phone: '0900000002', role: UserRole.STAFF, status: AccountStatus.ACTIVE, permissions: ['pet:read', 'inventory:read'], mustChangePassword: false, failedAttempts: 0 },
+    { email: 'owner@example.invalid', passwordHash: defaultPasswordHash, fullName: 'Khách hàng Chính', phone: '0900000003', role: UserRole.OWNER, status: AccountStatus.ACTIVE, permissions: ['pet:read'], mustChangePassword: false, failedAttempts: 0 },
+    { email: 'staff.binh@example.invalid', passwordHash: testPasswordHash, fullName: 'Staff Bính', phone: '0900000004', role: UserRole.STAFF, status: AccountStatus.ACTIVE, permissions: ['pet:read', 'inventory:read'], mustChangePassword: false, failedAttempts: 0 },
+    { email: 'owner.cuong@example.invalid', passwordHash: testPasswordHash, fullName: 'Owner Cường', phone: '0900000005', role: UserRole.OWNER, status: AccountStatus.ACTIVE, permissions: ['pet:read'], mustChangePassword: false, failedAttempts: 0 },
   ];
   const insertedFixed = await UserModel.insertMany(fixedUsers);
   state.admin = insertedFixed[0]; state.doctor = insertedFixed[1]; state.staff = insertedFixed[2]; state.owner = insertedFixed[3];
@@ -157,7 +159,7 @@ async function seedUsersAndPets() {
   const randomOwners = [];
   for (let i = 0; i < 50; i++) {
     randomOwners.push({
-      email: faker.internet.email().toLowerCase(), passwordHash: defaultPasswordHash,
+      email: `owner-${i}@example.invalid`, passwordHash: defaultPasswordHash,
       fullName: faker.person.fullName(), phone: '09' + faker.string.numeric(8),
       role: UserRole.OWNER, status: AccountStatus.ACTIVE, permissions: [], mustChangePassword: false, failedAttempts: 0,
       createdAt: faker.date.recent({ days: 90 })
@@ -556,6 +558,10 @@ async function seedInvoices() {
 async function runSeeder() {
   try {
     console.log('=== KHỞI CHẠY HỆ THỐNG SEED DỮ LIỆU SẠCH (HISTORICAL) ===');
+    if (process.env.ALLOW_DESTRUCTIVE_SEED !== 'true' || !new RegExp('^mongodb://(localhost|127[.]0[.]0[.]1)(:|/)').test(MONGODB_URI)) {
+      throw new Error('Legacy reset requires a local MongoDB and ALLOW_DESTRUCTIVE_SEED=true. Use seed-safe.ts for an empty database.');
+    }
+    if (!process.env.SEED_PASSWORD) throw new Error('Set SEED_PASSWORD before seeding');
     await initModels();
     await dropAll();
 

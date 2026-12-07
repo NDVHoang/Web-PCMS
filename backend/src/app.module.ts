@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { setServers } from 'node:dns';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { BullModule } from '@nestjs/bullmq';
@@ -36,7 +37,7 @@ import { AppService } from './app.service';
     // ✓ Cấu hình environment variables
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      envFilePath: ['.env.local', '.env'],
     }),
 
     // ✓ Cấu hình ScheduleModule cho Cronjob
@@ -45,13 +46,17 @@ import { AppService } from './app.service';
     // ✓ Cấu hình MongoDB
     MongooseModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        uri:
-          configService.get<string>('MONGODB_URI') ||
-          'mongodb://pcms_user:pcms_password123@localhost:27017/pcms?replicaSet=rs0&directConnection=true&retryWrites=true',
-        retryAttempts: 5,
-        retryDelay: 5000,
-      }),
+      useFactory: (configService: ConfigService) => {
+        const dnsServers = configService.get<string>('DNS_SERVERS');
+        if (dnsServers) {
+          setServers(dnsServers.split(',').map((server) => server.trim()).filter(Boolean));
+        }
+        return {
+          uri: configService.getOrThrow<string>('MONGODB_URI'),
+          retryAttempts: 5,
+          retryDelay: 5000,
+        };
+      },
     }),
 
     // ✓ Cấu hình BullMQ Global Redis Connection (dùng chung cho mail-queue)
@@ -61,7 +66,7 @@ import { AppService } from './app.service';
         connection: {
           host: config.get<string>('REDIS_HOST') || 'localhost',
           port: parseInt(config.get<string>('REDIS_PORT') || '6379', 10),
-          password: config.get<string>('REDIS_PASSWORD') || 'redis123456',
+          password: config.get<string>('REDIS_PASSWORD') || undefined,
         },
       }),
     }),
