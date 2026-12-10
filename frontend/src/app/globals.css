@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./fonts/inter.css";
 @source "../";
 
 
@@ -31,6 +32,7 @@
   --color-info: #06B6D4;
 
   --font-sans: 'Inter', sans-serif;
+  --font-display: 'Inter', sans-serif;
 
   --animate-fade-in: fadeIn 0.3s ease-in;
   --animate-slide-in: slideIn 0.3s ease-out;
@@ -81,7 +83,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-sans);
 }
 
 @media print {
@@ -92,6 +94,6 @@ body {
   body {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    font-family: 'Inter', sans-serif !important;
+    font-family: var(--font-sans) !important;
   }
 }
