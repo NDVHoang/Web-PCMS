@@ -67,7 +67,9 @@ npm run start:prod --prefix backend
 npm run start --prefix frontend
 ```
 
-Chạy hai lệnh cuối ở hai terminal riêng sau khi dừng server dev. Next.js tự tạo `next-env.d.ts` khi dev, build hoặc chạy `npx next typegen` trong `frontend/`. Thiết lập biến `NEXT_PUBLIC_*` trước khi build. Khi chạy e2e hiện có, dành một DB demo độc lập đã seed vì test có thao tác xóa dữ liệu. Lệnh là `npm run test:e2e --prefix backend -- --runInBand`.
+Chạy hai lệnh cuối ở hai terminal riêng sau khi dừng server dev. Next.js tự tạo `next-env.d.ts` khi dev, build hoặc chạy `npx next typegen` trong `frontend/`. Thiết lập biến `NEXT_PUBLIC_*` trước khi build.
+
+> **Lưu ý khi chạy kiểm thử E2E** — Một số test có thao tác xóa dữ liệu. Hãy cấu hình backend dùng cơ sở dữ liệu riêng đã seed trước khi chạy `npm run test:e2e --prefix backend -- --runInBand`.
 
 ## Kịch bản báo cáo
 
