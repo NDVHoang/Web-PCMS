@@ -38,3 +38,19 @@ export function revenueTable({ revenue }: ReportData) {
     rows: revenue.map(({ date, revenue }) => [date, revenue]),
   };
 }
+
+export function registrationsTable({ registrations }: ReportData) {
+  return {
+    name: sheetLabels.registrations,
+    headers: ["Kỳ báo cáo", "Số hồ sơ mới"],
+    rows: registrations.map(({ date, count }) => [date, count]),
+  };
+}
+
+export function servicesTable({ services }: ReportData) {
+  return {
+    name: sheetLabels.services,
+    headers: ["Dịch vụ", "Số giao dịch", "Doanh thu (VND)"],
+    rows: services.map(({ displayName, count, revenue }) => [displayName, count, revenue]),
+  };
+}
