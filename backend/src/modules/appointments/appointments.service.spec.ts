@@ -205,3 +205,43 @@ describe('Doctor availability on Monday, 7 January 2030', () => {
     await expect(book(time)).resolves.toMatchObject({ appointmentId: appointment._id });
   });
 });
+
+describe('Duplicate medical bookings', () => {
+  it('returns the previous receipt for a retried request without looking up the pet', async () => {
+    const { book, appointments, appointment, pets } = booking();
+    appointments.findOne.mockReturnValueOnce(query(appointment));
+    await expect(book()).resolves.toEqual({
+      appointmentId: appointment._id,
+      qrCode: appointment.qrCode,
+      isDuplicate: true,
+    });
+    expect(appointments.findOne).toHaveBeenCalledWith({ idempotencyKey: 'request-1' });
+    expect(pets.findById).not.toHaveBeenCalled();
+  });
+  it('rejects an occupied slot before saving', async () => {
+    const { book, appointments, appointment, request, medical } = booking();
+    appointments.findOne.mockReturnValueOnce(query(null)).mockReturnValueOnce(query(appointment));
+    await expect(book()).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'SLOT_CONFLICT' },
+    });
+    expect(appointments.findOne).toHaveBeenLastCalledWith({
+      slotKey: request.doctorId + ':2030-01-07:09:00',
+    });
+    expect(medical).not.toHaveBeenCalled();
+  });
+  it('translates a duplicate index error at save time into a slot conflict', async () => {
+    const { book, appointment } = booking();
+    appointment.save.mockRejectedValue({ code: 11000 });
+    await expect(book()).rejects.toMatchObject({
+      status: 409,
+      response: { code: 'SLOT_CONFLICT' },
+    });
+  });
+  it('preserves other persistence errors', async () => {
+    const { book, appointment } = booking();
+    const failure = new Error('connection lost');
+    appointment.save.mockRejectedValue(failure);
+    await expect(book()).rejects.toBe(failure);
+  });
+});
