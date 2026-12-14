@@ -536,9 +536,9 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
   }
 
   return (
-    <div className="h-[calc(100vh-80px)] flex flex-col bg-background-light dark:bg-background-dark p-4 md:p-6 animate-fade-in overflow-hidden">
+    <div className="flex min-h-[calc(100dvh-80px)] flex-col bg-background-light dark:bg-background-dark p-4 md:p-6 animate-fade-in lg:h-[calc(100dvh-80px)] lg:overflow-hidden">
       {/* ── Page Header ─────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between mb-4 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 shrink-0">
         <button
           onClick={() => router.push("/doctor/dashboard")}
           className="flex items-center gap-2 text-sm text-foreground/60 hover:text-foreground transition-colors"
@@ -569,9 +569,9 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
       </div>
 
       {/* ── Split Panel ─────────────────────────────────────────────────────── */}
-      <div className="flex gap-5 flex-1 min-h-0">
+      <div className="flex flex-1 flex-col gap-5 lg:min-h-0 lg:flex-row">
         {/* ── LEFT PANEL – Medical History (35%) ────────────────────────────── */}
-        <aside className="w-[35%] shrink-0 flex flex-col gap-3 h-full bg-white/50 dark:bg-secondary-dark/20 p-4 rounded-2xl border border-neutral-light dark:border-neutral-dark">
+        <aside className="order-last flex w-full shrink-0 flex-col gap-3 lg:order-none lg:h-full lg:w-[35%] bg-white/50 dark:bg-secondary-dark/20 p-4 rounded-2xl border border-neutral-light dark:border-neutral-dark">
           <div className="flex items-center gap-2 mb-2 pb-2 border-b border-neutral-light dark:border-neutral-dark shrink-0">
             <FaHistory className="text-primary-dark dark:text-primary-light" />
             <h2 className="font-bold text-sm text-foreground uppercase tracking-wider">
@@ -591,25 +591,25 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
         </aside>
 
         {/* ── RIGHT PANEL – Input Form (65%) ────────────────────────────────── */}
-        <main className="flex-1 flex flex-col gap-4 h-full relative">
+        <main className="relative flex min-w-0 flex-1 flex-col gap-4 lg:h-full">
           {/* Stepper & Tab switcher */}
           <div className="flex flex-col gap-3 shrink-0">
             {/* Minimal Stepper */}
-            <div className="flex items-center gap-2 text-xs font-semibold px-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold px-1">
               <div className={`flex items-center gap-1.5 ${workflowStep === "CLINICAL" ? "text-primary-dark dark:text-primary-light" : "text-success"}`}>
                 <div className={`flex items-center justify-center w-5 h-5 rounded-full ${workflowStep === "CLINICAL" ? "bg-primary-dark/20" : "bg-success/20"}`}>
                   {workflowStep === "CLINICAL" ? "1" : <FaCheckCircle />}
                 </div>
                 Khám Lâm sàng
               </div>
-              <div className="h-px w-8 bg-neutral-light dark:bg-neutral-dark" />
+              <div className="hidden h-px w-8 bg-neutral-light dark:bg-neutral-dark sm:block" />
               <div className={`flex items-center gap-1.5 ${workflowStep === "PRESCRIPTION" || workflowStep === "SIGNATURE" ? "text-primary-dark dark:text-primary-light" : "text-foreground/40"}`}>
                 <div className={`flex items-center justify-center w-5 h-5 rounded-full ${workflowStep === "PRESCRIPTION" ? "bg-primary-dark/20" : workflowStep === "SIGNATURE" ? "bg-success/20 text-success" : "bg-neutral-light dark:bg-neutral-dark"}`}>
                   {workflowStep === "SIGNATURE" ? <FaCheckCircle /> : "2"}
                 </div>
                 Kê đơn thuốc
               </div>
-              <div className="h-px w-8 bg-neutral-light dark:bg-neutral-dark" />
+              <div className="hidden h-px w-8 bg-neutral-light dark:bg-neutral-dark sm:block" />
               <div className={`flex items-center gap-1.5 ${workflowStep === "SIGNATURE" ? "text-primary-dark dark:text-primary-light" : "text-foreground/40"}`}>
                 <div className={`flex items-center justify-center w-5 h-5 rounded-full ${workflowStep === "SIGNATURE" ? "bg-primary-dark/20" : "bg-neutral-light dark:bg-neutral-dark"}`}>
                   3
@@ -618,10 +618,10 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
               </div>
             </div>
 
-            <div className="flex gap-1 p-1 rounded-xl bg-neutral-light dark:bg-secondary-dark w-fit shadow-inner">
+            <div className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl bg-neutral-light p-1 shadow-inner dark:bg-secondary-dark">
               <button
                 onClick={() => setActiveTab("clinical")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 ${
+                className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm sm:px-5 font-bold transition-all duration-200 ${
                   activeTab === "clinical"
                     ? "bg-white dark:bg-secondary-dark/80 shadow text-primary-dark dark:text-primary-light scale-[1.02]"
                     : "text-foreground/50 hover:text-foreground"
@@ -634,7 +634,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
               <button
                 onClick={() => setActiveTab("prescription")}
                 disabled={workflowStep === "CLINICAL"}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 ${
+                className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm sm:px-5 font-bold transition-all duration-200 ${
                   activeTab === "prescription"
                     ? "bg-white dark:bg-secondary-dark/80 shadow text-primary-dark dark:text-primary-light scale-[1.02]"
                     : workflowStep === "CLINICAL"
@@ -655,7 +655,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
               <button
                 onClick={() => setActiveTab("signature")}
                 disabled={workflowStep !== "SIGNATURE"}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 ${
+                className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm sm:px-5 font-bold transition-all duration-200 ${
                   activeTab === "signature"
                     ? "bg-white dark:bg-secondary-dark/80 shadow text-primary-dark dark:text-primary-light scale-[1.02]"
                     : workflowStep !== "SIGNATURE"
@@ -670,7 +670,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
           </div>
 
           {/* Form Content Area (Scrollable) */}
-          <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar pb-24">
+          <div className="flex-1 custom-scrollbar lg:overflow-y-auto lg:pr-2 lg:pb-24">
             {/* ─ Tab: Clinical ────────────────────────────────────────────────── */}
             {activeTab === "clinical" && (
               <div className="space-y-4 animate-fade-in">
@@ -686,7 +686,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
                   />
                 </section>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {/* Symptoms */}
                   <section className="rounded-2xl bg-white/80 dark:bg-secondary-dark/40 border border-neutral-light dark:border-neutral-dark p-5 shadow-sm">
                     <label className="block text-sm font-bold text-foreground/70 uppercase tracking-wider mb-3">
@@ -722,7 +722,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
                   onChange={(orders) => handleFormChange("labOrders", orders)}
                 />
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {/* Doctor Notes */}
                   <section className="rounded-2xl bg-white/80 dark:bg-secondary-dark/40 border border-neutral-light dark:border-neutral-dark p-5 shadow-sm">
                     <label className="block text-sm font-bold text-foreground/70 uppercase tracking-wider mb-3">
@@ -836,8 +836,8 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
           </div>
 
           {/* ── Summary Footer + Submit (Absolute positioned at bottom) ── */}
-          <div className="absolute bottom-0 left-0 right-0 pt-4 pb-0 bg-gradient-to-t from-background-light via-background-light to-transparent dark:from-background-dark dark:via-background-dark pr-2">
-            <div className="flex items-center justify-between rounded-2xl bg-white dark:bg-secondary-dark border border-neutral-light dark:border-neutral-dark px-6 py-4 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)]">
+          <div className="sticky bottom-0 z-10 bg-gradient-to-t from-background-light via-background-light to-transparent pt-2 dark:from-background-dark dark:via-background-dark lg:absolute lg:left-0 lg:right-0 lg:pr-2 lg:pt-4">
+            <div className="flex flex-col gap-3 rounded-2xl bg-white dark:bg-secondary-dark border border-neutral-light dark:border-neutral-dark px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4 shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.1)]">
               <div className="text-xs text-foreground/60 space-y-1">
                 <p>
                   <strong className="text-foreground/80">Trạng thái:</strong>{" "}
