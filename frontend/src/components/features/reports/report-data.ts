@@ -31,7 +31,7 @@ export function reportFilename(period: ReportPeriod) {
   return `PCMS_${period.dateFrom}_${period.dateTo}.xlsx`;
 }
 
-export function revenueTable({ revenue }: ReportData) {
+function revenueTable({ revenue }: ReportData) {
   return {
     name: sheetLabels.revenue,
     headers: ["Kỳ báo cáo", "Doanh thu (VND)"],
@@ -39,7 +39,7 @@ export function revenueTable({ revenue }: ReportData) {
   };
 }
 
-export function registrationsTable({ registrations }: ReportData) {
+function registrationsTable({ registrations }: ReportData) {
   return {
     name: sheetLabels.registrations,
     headers: ["Kỳ báo cáo", "Số hồ sơ mới"],
@@ -47,10 +47,35 @@ export function registrationsTable({ registrations }: ReportData) {
   };
 }
 
-export function servicesTable({ services }: ReportData) {
+function servicesTable({ services }: ReportData) {
   return {
     name: sheetLabels.services,
     headers: ["Dịch vụ", "Số giao dịch", "Doanh thu (VND)"],
     rows: services.map(({ displayName, count, revenue }) => [displayName, count, revenue]),
   };
+}
+
+function summaryTable({ summary }: ReportData) {
+  return {
+    name: sheetLabels.summary,
+    headers: ["Chỉ số", "Giá trị"],
+    rows: [
+      ["Tổng doanh thu (VND)", summary.totalRevenue],
+      ["Thú cưng mới đăng ký", summary.newPetsRegistered],
+      ...summary.topDiseases.map(({ name, count }) => [`Số ca · ${name}`, count]),
+    ],
+  };
+}
+
+const builders = {
+  summary: summaryTable,
+  revenue: revenueTable,
+  registrations: registrationsTable,
+  services: servicesTable,
+};
+
+export const allSheets = Object.keys(sheetLabels) as SheetKey[];
+
+export function reportTables(data: ReportData, selected: SheetKey[] = allSheets) {
+  return allSheets.filter((key) => selected.includes(key)).map((key) => builders[key](data));
 }
