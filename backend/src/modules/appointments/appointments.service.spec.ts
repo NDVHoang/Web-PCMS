@@ -1,3 +1,4 @@
+import { LeaveStatus } from '../leave-requests/schemas/leave-request.schema';
 import { AppointmentStatus, AppointmentType } from './schemas/appointment.schema';
 import { Types } from 'mongoose';
 import { AccountStatus, UserRole } from '../users/schemas/user.schema';
@@ -162,5 +163,45 @@ describe('Medical bookings', () => {
     users.findOne.mockReturnValue(query(null));
     await expect(book()).rejects.toMatchObject({ status: 404, message: 'Không tìm thấy bác sĩ' });
     expect(medical).not.toHaveBeenCalled();
+  });
+});
+
+describe('Doctor availability on Monday, 7 January 2030', () => {
+  it('checks approved leave including both endpoints before checking shifts', async () => {
+    const { book, leave, doctor, schedules, request } = booking();
+    leave.findOne.mockReturnValue(query({ employeeId: doctor._id }));
+    await expect(book()).rejects.toThrow('nghỉ phép');
+    const date = new Date(request.scheduledDate);
+    expect(leave.findOne).toHaveBeenCalledWith({
+      employeeId: doctor._id,
+      status: LeaveStatus.APPROVED,
+      dateFrom: { $lte: date },
+      dateTo: { $gte: date },
+    });
+    expect(schedules.findOne).not.toHaveBeenCalled();
+  });
+  it('requires an active schedule', async () => {
+    const { book, schedules, doctor } = booking();
+    schedules.findOne.mockReturnValue(query(null));
+    await expect(book()).rejects.toThrow('không có lịch trực');
+    expect(schedules.findOne).toHaveBeenCalledWith({ employeeId: doctor._id, isActive: true });
+  });
+  it.each([{ isLeaveDay: true }, { dayOfWeek: 2 }])(
+    'excludes unavailable hours %j',
+    async change => {
+      const { book, shift, medical } = booking();
+      Object.assign(shift, change);
+      await expect(book()).rejects.toThrow('không nằm trong lịch trực');
+      expect(medical).not.toHaveBeenCalled();
+    },
+  );
+  it.each(['07:59', '11:31', '12:00'])('rejects %s when the visit does not fit', async time => {
+    const { book, medical } = booking();
+    await expect(book(time)).rejects.toThrow('không nằm trong lịch trực');
+    expect(medical).not.toHaveBeenCalled();
+  });
+  it.each(['08:00', '11:30'])('accepts a full half hour at the shift boundary %s', async time => {
+    const { book, appointment } = booking();
+    await expect(book(time)).resolves.toMatchObject({ appointmentId: appointment._id });
   });
 });
