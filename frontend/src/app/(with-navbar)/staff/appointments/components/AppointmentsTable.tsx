@@ -40,7 +40,7 @@ export default function AppointmentsTable({ appointments, loading, onCheckIn, on
 
   return (
     <div className="bg-white dark:bg-[#112328] rounded-3xl shadow-lg border border-gray-100 dark:border-gray-800 overflow-hidden">
-      <div className="overflow-x-auto">
+      <div className="max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label="Bảng lịch hẹn">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-gray-50 dark:bg-[#0b171c] text-gray-500 dark:text-gray-400 text-sm border-b border-gray-100 dark:border-gray-800">
