@@ -65,6 +65,8 @@ export interface PrescriptionItem {
 }
 
 export interface MedicalRecord {
+  prescriptionStatus?: string;
+  prescriptionId?: string;
   _id: string;
   appointmentId: string;
   petId: string;

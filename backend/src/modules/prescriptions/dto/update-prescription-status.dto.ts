@@ -9,7 +9,7 @@ export class UpdatePrescriptionStatusDto {
 
   @ApiProperty({
     required: false,
-    description: 'Chữ ký số của bác sĩ (Bắt buộc khi status = SIGNED_READ_ONLY)',
+    description: 'Trường cũ để tương thích với client trước đây',
   })
   @IsOptional()
   @IsString()

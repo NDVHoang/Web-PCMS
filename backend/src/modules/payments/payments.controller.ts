@@ -9,6 +9,7 @@ import {
   BadRequestException,
   Query,
   Param,
+  Ip,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -27,7 +28,6 @@ import { PaymentsService } from './payments.service';
 import { CreateCheckoutSessionDto } from './dto/create-checkout.dto';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { RefundPaymentDto } from './dto/refund-payment.dto';
-import { HandleWebhookDto } from './dto/handle-webhook.dto';
 
 @ApiTags('M6 - Finance & Inventory - Payments')
 @Controller('api/v1/payments')
@@ -57,7 +57,7 @@ export class PaymentsController {
   @ApiOperation({ summary: 'Lập hóa đơn thanh toán cho dịch vụ' })
   @ApiResponse({ status: 201, description: 'Lập hóa đơn thành công' })
   async createInvoice(@Request() req: any, @Body() dto: CreateInvoiceDto) {
-    const payment = await this.paymentsService.createInvoice(req.user.userId, dto);
+    const payment = await this.paymentsService.createInvoice(req.user, dto);
     return {
       success: true,
       data: payment,
@@ -72,15 +72,16 @@ export class PaymentsController {
   @ApiOperation({ summary: 'Khởi tạo phiên thanh toán trực tuyến' })
   @ApiHeader({ name: 'X-Idempotency-Key', required: true })
   @ApiResponse({ status: 201, description: 'Trả về checkoutUrl' })
-  async createCheckoutSession(@Request() req: any, @Body() dto: CreateCheckoutSessionDto) {
+  async createCheckoutSession(@Request() req: any, @Body() dto: CreateCheckoutSessionDto, @Ip() ipAddress: string) {
     const idempotencyKey = req.headers['x-idempotency-key'] as string;
     if (!idempotencyKey) {
       throw new BadRequestException('Thiếu X-Idempotency-Key trong header');
     }
     const checkoutUrl = await this.paymentsService.createCheckoutSession(
-      req.user.userId,
+      req.user,
       dto,
       idempotencyKey,
+      ipAddress,
     );
     return {
       success: true,
@@ -89,39 +90,38 @@ export class PaymentsController {
     };
   }
 
-  @Post('webhook')
-  @ApiOperation({ summary: 'Nhận Webhook từ cổng thanh toán (POST)' })
-  @ApiBody({ type: HandleWebhookDto, required: false })
-  @ApiResponse({ status: 201, description: 'Xử lý thành công' })
-  async handleWebhookPost(@Body() body: any) {
-    return this.processWebhook(body);
-  }
-
-  @Get('webhook')
-  @ApiOperation({ summary: 'Nhận Webhook từ cổng thanh toán (GET cho VNPay IPN)' })
-  @ApiQuery({ type: HandleWebhookDto, required: false })
-  @ApiResponse({ status: 200, description: 'Xử lý thành công' })
-  async handleWebhookGet(@Query() query: any) {
-    return this.processWebhook(query);
-  }
-
-  private async processWebhook(payload: any) {
+  @Get('vnpay/ipn/:token')
+  @ApiOperation({ summary: 'Nhận thông báo IPN từ VNPay sandbox' })
+  async handleVNPayIpn(@Param('token') token: string, @Query() query: Record<string, unknown>) {
+    let code = '99';
     try {
-      await this.paymentsService.handleWebhook(payload);
-      return { RspCode: '00', Message: 'Confirm Success', success: true };
-    } catch (error: any) {
-      return { RspCode: '99', Message: 'Unknown error', success: false };
+      code = await this.paymentsService.handleWebhook(token, query);
+    } catch {
+      // VNPay retries the callback for transient errors.
     }
+    const messages: Record<string, string> = {
+      '00': 'Confirm Success', '01': 'Order not found', '02': 'Order already confirmed',
+      '04': 'Invalid amount', '97': 'Invalid signature', '99': 'Unknown error',
+    };
+    return { RspCode: code, Message: messages[code] };
+  }
+
+  @Get('checkout-sessions/:txId')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.OWNER, UserRole.STAFF, UserRole.ADMIN)
+  async getCheckoutStatus(@Request() req: any, @Param('txId') txId: string) {
+    return { success: true, data: await this.paymentsService.getCheckoutStatus(txId, req.user) };
   }
 
   @Post('refund')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.OWNER, UserRole.STAFF, UserRole.ADMIN)
-  @ApiOperation({ summary: 'Yêu cầu hoàn trả tiền cho dịch vụ đã hủy' })
+  @ApiOperation({ summary: 'Ghi nhận hoàn tiền nội bộ cho dịch vụ hủy' })
   @ApiResponse({ status: 200, description: 'Hoàn tiền thành công' })
   async refundPayment(@Request() req: any, @Body() dto: RefundPaymentDto) {
-    const result = await this.paymentsService.refundPayment(req.user.userId, dto);
+    const result = await this.paymentsService.refundPayment(req.user, dto);
     return {
       success: true,
       data: result,
@@ -148,7 +148,7 @@ export class PaymentsController {
   @Get('resolve-reference')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.OWNER, UserRole.STAFF, UserRole.ADMIN)
+  @Roles(UserRole.STAFF, UserRole.ADMIN)
   @ApiOperation({ summary: 'Tìm kiếm dịch vụ gốc qua mã tham chiếu ngắn (APT-..., BRD-...)' })
   @ApiQuery({ name: 'code', required: true, description: 'Ví dụ: APT-8A2F' })
   @ApiResponse({ status: 200, description: 'Tìm thấy thông tin dịch vụ' })
@@ -165,15 +165,13 @@ export class PaymentsController {
   @Patch(':id/pay')
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.OWNER, UserRole.STAFF, UserRole.ADMIN)
+  @Roles(UserRole.STAFF, UserRole.ADMIN)
   @ApiOperation({ summary: 'Xác nhận thu tiền mặt / chuyển khoản tại quầy' })
   @ApiBody({ schema: { properties: { paymentMethod: { type: 'string', example: 'CASH' } } } })
   @ApiResponse({ status: 200, description: 'Thanh toán thành công' })
-  async payInvoice(@Request() req: any, @Body('paymentMethod') paymentMethod: any) {
-    // extract id from request params
-    const id = req.params.id;
+  async payInvoice(@Request() req: any, @Param('id') id: string, @Body('paymentMethod') paymentMethod: any) {
     if (!paymentMethod) throw new BadRequestException('Thiếu paymentMethod');
-    const result = await this.paymentsService.payInvoice(id, paymentMethod);
+    const result = await this.paymentsService.payInvoice(req.user, id, paymentMethod);
     return {
       success: true,
       data: result,

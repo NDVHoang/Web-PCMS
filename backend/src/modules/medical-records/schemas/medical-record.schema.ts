@@ -166,6 +166,9 @@ export class MedicalRecord extends Document {
 
   @Prop({ type: Date, required: false })
   finalizedAt?: Date;
+
+  @Prop()
+  finalizedBy?: string;
 }
 
 export type MedicalRecordDocument = HydratedDocument<MedicalRecord>;
@@ -185,8 +188,8 @@ MedicalRecordSchema.pre('save', function () {
     if (!this.primaryDiagnosis || this.primaryDiagnosis.length === 0) {
       throw new Error('Phải có ít nhất 1 chẩn đoán chính');
     }
-    if (!this.doctorSignatureHash) {
-      throw new Error('Phải có chữ ký bác sĩ');
+    if (!this.finalizedBy && !this.doctorSignatureHash) {
+      throw new Error('Thiếu thông tin bác sĩ xác nhận bệnh án');
     }
     if (!this.finalizedAt) {
       this.finalizedAt = new Date();

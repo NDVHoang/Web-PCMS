@@ -106,7 +106,8 @@ export class BoardingBookingsController {
   }
 
   @Post(':id/pay-deposit')
-  @ApiOperation({ summary: 'Thanh toán tiền cọc để xác nhận đặt phòng' })
+  @Roles(UserRole.STAFF, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Xác nhận thu tiền cọc tại quầy' })
   @ApiResponse({ status: 200, description: 'Thanh toán cọc thành công' })
   async payDeposit(@Request() req: any, @Param('id', ParseObjectIdPipe) id: string) {
     const data = await this.boardingService.payDeposit(id, req.user);

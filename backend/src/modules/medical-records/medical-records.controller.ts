@@ -162,7 +162,7 @@ export class MedicalRecordsController {
   @Patch(':id/status')
   @Roles(UserRole.DOCTOR)
   @ApiOperation({
-    summary: 'Cập nhật trạng thái bệnh án (Ký số / Niêm phong / Chuyển khoa xét nghiệm)',
+    summary: 'Xác nhận và cập nhật trạng thái bệnh án',
   })
   @ApiResponse({ status: 200, description: 'Trạng thái bệnh án đã được cập nhật thành công' })
   @ApiResponse({
@@ -172,8 +172,9 @@ export class MedicalRecordsController {
   async updateStatus(
     @Param('id', ParseObjectIdPipe) id: string,
     @Body() updateStatusDto: UpdateMedicalRecordStatusDto,
+    @Request() req: any,
   ) {
-    const record = await this.medicalRecordsService.updateStatus(id, updateStatusDto);
+    const record = await this.medicalRecordsService.updateStatus(id, updateStatusDto, req.user.userId);
     return {
       success: true,
       data: record,

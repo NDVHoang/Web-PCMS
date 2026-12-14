@@ -101,6 +101,9 @@ export class Payment extends Document {
   @Prop()
   gatewayCode?: string;
 
+  @Prop({ type: Date })
+  checkoutExpiresAt?: Date;
+
   @Prop({ type: Object })
   webhookPayload?: any;
 

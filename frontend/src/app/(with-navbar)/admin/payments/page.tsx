@@ -80,7 +80,7 @@ export default function AdminPaymentsPage() {
         paymentId: showRefundModal.payment._id,
         refundReason: data.refundReason,
       });
-      toast.success("Hoàn tiền thành công");
+      toast.success("Đã ghi nhận hoàn tiền nội bộ");
       setShowRefundModal({ isOpen: false, payment: null });
       form.reset();
       fetchPayments();
@@ -256,7 +256,7 @@ export default function AdminPaymentsPage() {
                         {p.status === 'SUCCESS' ? 'Thành công' : 
                          p.status === 'FAILED' ? 'Thất bại' : 
                          p.status === 'CANCELLED' ? 'Đã hủy' : 
-                         p.status === 'REFUNDED' ? 'Đã hoàn tiền' : 
+                         p.status === 'REFUNDED' ? 'Đã ghi hoàn tiền' :
                          'Chờ thanh toán'}
                       </span>
                     </td>
@@ -288,8 +288,9 @@ export default function AdminPaymentsPage() {
                 <div className="p-2 bg-red-100 dark:bg-red-900/30 rounded-xl">
                   <RotateCcw className="size-5" />
                 </div>
-                Yêu cầu Hoàn tiền
+                Ghi nhận hoàn tiền nội bộ
               </h3>
+              <p className="mt-2 text-sm text-muted-foreground">Thao tác chỉ cập nhật hóa đơn và trạng thái dịch vụ. Việc trả tiền thực hiện riêng.</p>
               <button onClick={() => setShowRefundModal({ isOpen: false, payment: null })} className="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors"><CloseIcon className="size-5" /></button>
             </div>
             <form onSubmit={form.handleSubmit(handleRefund)} className="p-6 space-y-5">
@@ -326,7 +327,7 @@ export default function AdminPaymentsPage() {
 
               <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-gray-100 dark:border-gray-800">
                 <button type="button" onClick={() => setShowRefundModal({ isOpen: false, payment: null })} className="px-5 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium transition-all active:scale-95">Hủy</button>
-                <button type="submit" disabled={form.formState.isSubmitting} className="bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-2.5 rounded-xl disabled:opacity-50 shadow-md transition-all active:scale-95">Xác nhận Hoàn tiền</button>
+                <button type="submit" disabled={form.formState.isSubmitting} className="bg-red-600 hover:bg-red-700 text-white font-bold px-6 py-2.5 rounded-xl disabled:opacity-50 shadow-md transition-all active:scale-95">Ghi nhận nội bộ</button>
               </div>
             </form>
           </div>

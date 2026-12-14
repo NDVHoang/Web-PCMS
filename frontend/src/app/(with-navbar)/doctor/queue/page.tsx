@@ -35,7 +35,7 @@ export default function DoctorQueuePage() {
   const [cancelReason, setCancelReason] = useState("");
   const [selectedAppointmentForCancel, setSelectedAppointmentForCancel] = useState<any>(null);
 
-  const { data: queue, isLoading } = useQuery({
+  const { data: queue, isLoading, isError, refetch } = useQuery({
     queryKey: ["doctorQueue", doctorId, todayStr],
     queryFn: () => fetchDoctorQueue(doctorId, todayStr),
     enabled: !!doctorId,
@@ -117,6 +117,10 @@ export default function DoctorQueuePage() {
               </div>
             </div>
           ))}
+        </div>
+      ) : isError ? (
+        <div role="alert">
+          Không tải được hàng đợi. <button className="underline" onClick={() => refetch()}>Tải lại</button>
         </div>
       ) : queue?.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 bg-[#112328] rounded-2xl border border-teal-900/50 shadow-sm">
