@@ -34,6 +34,7 @@ export function reportFilename(period: ReportPeriod) {
 function revenueTable({ revenue }: ReportData) {
   return {
     name: sheetLabels.revenue,
+    currencyColumn: 2,
     headers: ["Kỳ báo cáo", "Doanh thu (VND)"],
     rows: revenue.map(({ date, revenue }) => [date, revenue]),
   };
@@ -50,6 +51,7 @@ function registrationsTable({ registrations }: ReportData) {
 function servicesTable({ services }: ReportData) {
   return {
     name: sheetLabels.services,
+    currencyColumn: 3,
     headers: ["Dịch vụ", "Số giao dịch", "Doanh thu (VND)"],
     rows: services.map(({ displayName, count, revenue }) => [displayName, count, revenue]),
   };
@@ -58,6 +60,7 @@ function servicesTable({ services }: ReportData) {
 function summaryTable({ summary }: ReportData) {
   return {
     name: sheetLabels.summary,
+    currencyRow: 1,
     headers: ["Chỉ số", "Giá trị"],
     rows: [
       ["Tổng doanh thu (VND)", summary.totalRevenue],
