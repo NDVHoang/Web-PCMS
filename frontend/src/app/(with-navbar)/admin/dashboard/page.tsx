@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ExportReport } from "@/components/features/reports/ExportReport";
-import type { ReportData, ReportPeriod } from "@/components/features/reports/report-data";
+import { ranges, reportPeriod, type RangeKey, type ReportData, type ReportPeriod } from "@/components/features/reports/report-data";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -53,7 +53,7 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading } = useAuthStore();
 
-  const [timeRange, setTimeRange] = useState<"7_DAYS" | "30_DAYS" | "THIS_MONTH" | "THIS_YEAR">("30_DAYS");
+  const [timeRange, setTimeRange] = useState<RangeKey>("30_DAYS");
 
   const [kpi, setKpi] = useState<KPISummary | null>(null);
   const [revenueData, setRevenueData] = useState<RevenueDataPoint[]>([]);
@@ -89,28 +89,7 @@ useEffect(() => {
     try {
       setLoadingData(true);
 
-      const today = new Date();
-      let dateFromObj = new Date();
-
-      switch (timeRange) {
-        case "7_DAYS":
-          dateFromObj.setDate(today.getDate() - 7);
-          break;
-        case "30_DAYS":
-          dateFromObj.setDate(today.getDate() - 30);
-          break;
-        case "THIS_MONTH":
-          dateFromObj.setDate(1); // 1st day of current month
-          break;
-        case "THIS_YEAR":
-          dateFromObj.setMonth(0, 1); // 1st Jan of current year
-          break;
-      }
-
-      const dateTo = today.toISOString().split("T")[0];
-      const dateFrom = dateFromObj.toISOString().split("T")[0];
-
-      const params = { dateFrom, dateTo };
+      const params = reportPeriod(timeRange);
       setPeriod(null);
 
       const [kpiSummary, revenueReport, petRegistrationsReport, serviceUsageReport, healthTrendsReport] = await Promise.all([
@@ -244,15 +223,10 @@ useEffect(() => {
         </div>
         <div className="flex flex-wrap items-center gap-3 max-w-full">
         <div className="flex items-center gap-2 bg-white dark:bg-secondary-dark p-1.5 rounded-2xl border border-gray-100 dark:border-neutral-dark shadow-sm overflow-x-auto">
-          {[
-            { value: "7_DAYS", label: "7 ngày qua" },
-            { value: "30_DAYS", label: "30 ngày qua" },
-            { value: "THIS_MONTH", label: "Tháng này" },
-            { value: "THIS_YEAR", label: "Năm nay" },
-          ].map((range) => (
+          {ranges.map((range) => (
             <button
               key={range.value}
-              onClick={() => setTimeRange(range.value as any)}
+              onClick={() => setTimeRange(range.value)}
               className={`px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
                 timeRange === range.value
                   ? "bg-[#0d2b26] text-white dark:bg-emerald-600 shadow-md"
