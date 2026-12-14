@@ -1256,7 +1256,7 @@ export default function ManageAppointmentsPage() {
                             <p className="text-sm text-gray-400 font-semibold mb-2">Hình ảnh đính kèm</p>
                             <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
                               {log.photos.map((photo: string, pIdx: number) => (
-                                <img key={pIdx} src={`${process.env.NEXT_PUBLIC_API_URL?.replace('/api/v1', '')}${photo}`} alt="Daily Log" className="w-24 h-24 object-cover rounded-xl border border-gray-700 shrink-0" />
+                                <img key={pIdx} src={photo} alt="Ảnh nhật ký lưu trú" className="w-24 h-24 object-cover rounded-xl border border-gray-700 shrink-0" />
                               ))}
                             </div>
                           </div>

@@ -1,68 +1,42 @@
-version: "3.8"
-
 services:
-  # MongoDB Replica Set - Cơ sở dữ liệu chính
   mongodb:
     image: mongo:6.0
-    container_name: pcms_mongodb
     ports:
-      - "127.0.0.1:27017:27017"
-    environment:
-      MONGO_REPLICA_SET_NAME: rs0
-      PCMS_MONGO_PASSWORD: ${PCMS_MONGO_PASSWORD:?Set PCMS_MONGO_PASSWORD in .env}
+      - "127.0.0.1:${PCMS_MONGO_PORT:-27017}:27017"
     volumes:
       - mongodb_data:/data/db
-      - mongodb_config:/data/configdb
-      - ./scripts/init-mongo.sh:/docker-entrypoint-initdb.d/init-mongo.sh
     command: mongod --replSet rs0 --bind_ip_all
-    networks:
-      - pcms_network
     healthcheck:
-      test: test $$(mongosh --eval "db.adminCommand('ping').ok" --quiet) -eq 1
-      interval: 10s
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - >-
+          try { rs.status(); } catch (err) {
+            if (err.code !== 94) throw err;
+            rs.initiate({_id:'rs0',members:[{_id:0,host:'mongodb:27017'}]});
+          }
+          quit(db.hello().isWritablePrimary ? 0 : 1);
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 20
 
-  # Redis - Phục vụ Blacklist Token và Caching
   redis:
     image: redis:7-alpine
-    container_name: pcms_redis
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:${PCMS_REDIS_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
-    command: ["sh", "-c", 'exec redis-server --appendonly yes --requirepass "$REDIS_PASSWORD"']
-    networks:
-      - pcms_network
+    command: ["sh", "-c", 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
     healthcheck:
-      test: ["CMD-SHELL", 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping']
-      interval: 10s
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping']
+      interval: 5s
       timeout: 5s
-      retries: 5
-
-  # MongoDB Express - GUI quản lý MongoDB (Optional)
-  mongo-express:
-    image: mongo-express:latest
-    container_name: pcms_mongo_express
-    profiles: ["tools"]
-    ports:
-      - "127.0.0.1:8081:8081"
-    environment:
-      ME_CONFIG_MONGODB_URL: mongodb://mongodb:27017/
-      ME_CONFIG_BASICAUTH_USERNAME: admin
-      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD:-}
-    depends_on:
-      - mongodb
-    networks:
-      - pcms_network
+      retries: 10
 
 volumes:
   mongodb_data:
-  mongodb_config:
   redis_data:
-
-networks:
-  pcms_network:
-    driver: bridge

@@ -558,8 +558,14 @@ async function seedInvoices() {
 async function runSeeder() {
   try {
     console.log('=== KHỞI CHẠY HỆ THỐNG SEED DỮ LIỆU SẠCH (HISTORICAL) ===');
-    if (process.env.ALLOW_DESTRUCTIVE_SEED !== 'true' || !new RegExp('^mongodb://(localhost|127[.]0[.]0[.]1)(:|/)').test(MONGODB_URI)) {
-      throw new Error('Legacy reset requires a local MongoDB and ALLOW_DESTRUCTIVE_SEED=true. Use seed-safe.ts for an empty database.');
+    const target = new URL(MONGODB_URI);
+    if (
+      process.env.ALLOW_DESTRUCTIVE_SEED !== 'true' ||
+      target.protocol !== 'mongodb:' ||
+      !['localhost', '127.0.0.1', '[::1]'].includes(target.hostname) ||
+      target.pathname !== '/pcms_demo_reset'
+    ) {
+      throw new Error('Destructive seed requires ALLOW_DESTRUCTIVE_SEED=true and the local pcms_demo_reset database');
     }
     if (!process.env.SEED_PASSWORD) throw new Error('Set SEED_PASSWORD before seeding');
     await initModels();

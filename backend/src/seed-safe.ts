@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
 import * as bcrypt from 'bcryptjs';
 import * as dotenv from 'dotenv';
-import { setServers } from 'node:dns';
 import { fakerVI as faker } from '@faker-js/faker';
 
 import { UserRole, AccountStatus, UserSchema } from './modules/users/schemas/user.schema';
@@ -24,9 +23,16 @@ import { PaymentSchema, PaymentMethod, PaymentStatus, PaymentServiceType, Paymen
 
 dotenv.config({ path: '.env.local' });
 dotenv.config({ path: '.env' });
-if (process.env.DNS_SERVERS) setServers(process.env.DNS_SERVERS.split(',').map(s => s.trim()).filter(Boolean));
 const MONGODB_URI = process.env.MONGODB_URI;
 if (!MONGODB_URI || !process.env.SEED_PASSWORD) throw new Error('Set MONGODB_URI and SEED_PASSWORD before seeding');
+const target = new URL(MONGODB_URI);
+if (
+  target.protocol !== 'mongodb:' ||
+  !['localhost', '127.0.0.1', '[::1]'].includes(target.hostname) ||
+  !/^\/pcms_demo(?:_[a-z0-9_]+)?$/.test(target.pathname)
+) {
+  throw new Error('Seed requires a local pcms_demo database');
+}
 mongoose.set('transactionAsyncLocalStorage', true);
 
 const MOCK_DICT = {
@@ -167,7 +173,6 @@ async function seedUsersAndPets() {
       gender: faker.helpers.arrayElement([PetGender.MALE, PetGender.FEMALE]),
       weightKg: faker.number.float({ min: 2, max: 20, fractionDigits: 1 }),
       weightHistory: [],
-      photoUrl: faker.image.url(),
       dietNotes: faker.helpers.arrayElement(MOCK_DICT.clinicalNotes),
       chronicDiseases: [],
       allergyRecords: [] as any[],
@@ -549,6 +554,7 @@ async function runSeeder() {
       if (await db.collection(collection.name).findOne({})) throw new Error('Database is not empty: ' + collection.name);
     }
     await mongoose.connection.transaction(async () => {
+      state.owners = [];
       await seedUsersAndPets();
       await seedCatalogAndInventory();
       await seedEmployeeSchedules();
