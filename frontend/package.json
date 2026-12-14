@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:reports": "node --test test/report-export.test.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",
@@ -22,6 +23,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.3.0",
     "embla-carousel-react": "^8.6.0",
+    "exceljs": "^4.4.0",
     "framer-motion": "^12.40.0",
     "js-cookie": "^3.0.7",
     "lucide-react": "^1.16.0",

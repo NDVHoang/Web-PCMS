@@ -43,7 +43,9 @@ export const reportService = {
     const groupBy = params?.dateFrom && new Date(params.dateTo).getTime() - new Date(params.dateFrom).getTime() > 90 * 24 * 60 * 60 * 1000 ? 'month' : 'day';
     const apiParams = { startDate: params?.dateFrom, endDate: params?.dateTo, groupBy };
     const response = await api.get("/reports/revenue", { params: apiParams });
-    return response.data.data.breakdown || [];
+    const rows = response.data.data.breakdown;
+    if (!Array.isArray(rows)) throw new Error("Missing revenue breakdown");
+    return rows;
   },
 
   getPetRegistrationsReport: async (params?: any): Promise<PetRegistrationDataPoint[]> => {

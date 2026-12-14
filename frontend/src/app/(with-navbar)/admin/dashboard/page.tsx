@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ExportReport } from "@/components/features/reports/ExportReport";
+import { ranges, reportPeriod, type RangeKey, type ReportData, type ReportPeriod } from "@/components/features/reports/report-data";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -23,7 +25,6 @@ import {
   KPISummary,
   RevenueDataPoint,
   PetRegistrationDataPoint,
-  ServiceUsageDataPoint,
   HealthTrendDataPoint
 } from "@/services/report.service";
 import { DollarSign, Activity, Users, HeartPulse, Filter, Calendar, AlertTriangle } from "lucide-react";
@@ -52,12 +53,13 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const { user, isAuthenticated, isLoading } = useAuthStore();
 
-  const [timeRange, setTimeRange] = useState<"7_DAYS" | "30_DAYS" | "THIS_MONTH" | "THIS_YEAR">("30_DAYS");
+  const [timeRange, setTimeRange] = useState<RangeKey>("30_DAYS");
 
   const [kpi, setKpi] = useState<KPISummary | null>(null);
   const [revenueData, setRevenueData] = useState<RevenueDataPoint[]>([]);
   const [petData, setPetData] = useState<PetRegistrationDataPoint[]>([]);
-  const [serviceData, setServiceData] = useState<ServiceUsageDataPoint[]>([]);
+  const [serviceData, setServiceData] = useState<ReportData["services"]>([]);
+  const [period, setPeriod] = useState<ReportPeriod | null>(null);
   const [healthData, setHealthData] = useState<HealthTrendDataPoint[]>([]);
 
 
@@ -81,43 +83,24 @@ useEffect(() => {
   }, [mounted, isLoading, isAuthenticated, user, router]);
 
   // Fetch Reports
-  const fetchReports = async () => {
-    if (user?.role !== "ADMIN") return;
+  const fetchReports = async (signal: AbortSignal) => {
 
     try {
       setLoadingData(true);
 
-      const today = new Date();
-      let dateFromObj = new Date();
-
-      switch (timeRange) {
-        case "7_DAYS":
-          dateFromObj.setDate(today.getDate() - 7);
-          break;
-        case "30_DAYS":
-          dateFromObj.setDate(today.getDate() - 30);
-          break;
-        case "THIS_MONTH":
-          dateFromObj.setDate(1); // 1st day of current month
-          break;
-        case "THIS_YEAR":
-          dateFromObj.setMonth(0, 1); // 1st Jan of current year
-          break;
-      }
-
-      const dateTo = today.toISOString().split("T")[0];
-      const dateFrom = dateFromObj.toISOString().split("T")[0];
-
-      const params = { dateFrom, dateTo };
+      const params = reportPeriod(timeRange);
+      setPeriod(null);
 
       const [kpiSummary, revenueReport, petRegistrationsReport, serviceUsageReport, healthTrendsReport] = await Promise.all([
         reportService.getKPISummary(params).catch(() => null),
-        reportService.getRevenueReport(params).catch(() => []),
-        reportService.getPetRegistrationsReport(params).catch(() => []),
-        reportService.getServiceUsageReport(params).catch(() => []),
-        reportService.getHealthTrendsReport(params).catch(() => []),
+        reportService.getRevenueReport(params).catch(() => null),
+        reportService.getPetRegistrationsReport(params).catch(() => null),
+        reportService.getServiceUsageReport(params).catch(() => null),
+        reportService.getHealthTrendsReport(params).catch(() => null),
       ]);
 
+      if (signal.aborted) return;
+      setKpi(null);
       if (kpiSummary) {
         const newPetsRegistered = (petRegistrationsReport || []).reduce((acc: number, curr: any) => acc + (curr.count || 0), 0);
         const topDiseases = (healthTrendsReport || []).map((h: any) => ({
@@ -136,7 +119,7 @@ useEffect(() => {
 
       setRevenueData((revenueReport || []).map((item: any) => ({
         date: item.date || item._id,
-        revenue: item.amount || item.revenue || 0
+        revenue: item.amount ?? item.revenue ?? 0
       })));
       setIsRevenueMock(false);
 
@@ -172,6 +155,7 @@ useEffect(() => {
       })));
       setIsServiceMock(false);
 
+
       setHealthData((healthTrendsReport || []).map((item: any) => ({
         petId: item.disease || "unknown",
         petName: item.disease || "Không rõ",
@@ -181,20 +165,24 @@ useEffect(() => {
         severity: (item.caseCount || 0) > 5 ? "HIGH" : "MEDIUM"
       })));
 
+      if (kpiSummary && revenueReport && petRegistrationsReport && serviceUsageReport && healthTrendsReport) {
+        setPeriod(params);
+      }
     } catch (error) {
       console.error("Lỗi khi tải báo cáo:", error);
     } finally {
-      setLoadingData(false);
+      if (!signal.aborted) setLoadingData(false);
     }
   };
 
   useEffect(() => {
-    if (mounted && user?.role === "ADMIN") {
-      fetchReports();
-    }
-  }, [user, timeRange, mounted]);
+    if (!mounted || !isAuthenticated || user?.role !== "ADMIN") return;
+    const controller = new AbortController();
+    void fetchReports(controller.signal);
+    return () => controller.abort();
+  }, [user, timeRange, mounted, isAuthenticated]);
 
-  if (!mounted || isLoading || loadingData || user?.role !== "ADMIN") {
+  if (!mounted || !isAuthenticated || isLoading || loadingData || user?.role !== "ADMIN") {
     return (
       <div className="p-4 md:p-8 w-full max-w-7xl mx-auto space-y-6 animate-pulse">
         <div className="h-8 w-64 bg-gray-200 dark:bg-gray-800 rounded-lg mb-8"></div>
@@ -229,7 +217,7 @@ useEffect(() => {
 
   return (
     <div className="p-4 md:p-8 w-full max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-display font-bold text-gray-900 dark:text-white">
             Tổng quan Hoạt động
@@ -238,25 +226,29 @@ useEffect(() => {
             Báo cáo thống kê doanh thu, khách hàng và hoạt động phòng khám.
           </p>
         </div>
-        <div className="flex items-center gap-2 bg-white dark:bg-secondary-dark p-1.5 rounded-2xl border border-gray-100 dark:border-neutral-dark shadow-sm overflow-x-auto">
-          {[
-            { value: "7_DAYS", label: "7 ngày qua" },
-            { value: "30_DAYS", label: "30 ngày qua" },
-            { value: "THIS_MONTH", label: "Tháng này" },
-            { value: "THIS_YEAR", label: "Năm nay" },
-          ].map((range) => (
-            <button
-              key={range.value}
-              onClick={() => setTimeRange(range.value as any)}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
-                timeRange === range.value
-                  ? "bg-[#0d2b26] text-white dark:bg-emerald-600 shadow-md"
-                  : "text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-neutral-dark"
-              }`}
-            >
-              {range.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3 max-w-full">
+          <div className="flex items-center gap-2 bg-white dark:bg-secondary-dark p-1.5 rounded-2xl border border-gray-100 dark:border-neutral-dark shadow-sm overflow-x-auto">
+            {ranges.map((range) => (
+              <button
+                key={range.value}
+                onClick={() => setTimeRange(range.value)}
+                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+                  timeRange === range.value
+                    ? "bg-[#0d2b26] text-white dark:bg-emerald-600 shadow-md"
+                    : "text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-neutral-dark"
+                }`}
+              >
+                {range.label}
+              </button>
+            ))}
+          </div>
+          {period && kpi ? (
+            <ExportReport data={{ period, summary: kpi, revenue: revenueData, registrations: petData, services: serviceData }} />
+          ) : (
+            <p role="alert" className="max-w-xs text-sm text-amber-700 dark:text-amber-300">
+              Chưa tải đủ dữ liệu để xuất Excel. Hãy tải lại trang để thử lại.
+            </p>
+          )}
         </div>
       </div>
 
