@@ -298,3 +298,64 @@ describe('Owner cancellation', () => {
     expect(audit.createLog).not.toHaveBeenCalled();
   });
 });
+
+describe.each([AppointmentType.MEDICAL, AppointmentType.GROOMING])('%s check-in', type => {
+  function reception() {
+    const ctx = booking();
+    const staffId = new Types.ObjectId();
+    const notificationSave = jest.fn();
+    ctx.notify.mockReturnValue({ save: notificationSave });
+    ctx.appointment.appointmentType = type;
+    ctx.appointments.findOne.mockReturnValue(query(ctx.appointment));
+    const checkIn = (actualWeightKg?: number) =>
+      ctx.service.checkIn(
+        ctx.appointment.qrCode,
+        { actualWeightKg, arrivalNotes: 'On time' },
+        staffId.toString(),
+      );
+    return { ...ctx, staffId, notificationSave, checkIn };
+  }
+  it('records arrival, updates weight and notifies the owner', async () => {
+    const { checkIn, staffId, appointment, pet, audit, notify, notificationSave } = reception();
+    await expect(checkIn(12)).resolves.toMatchObject({
+      appointmentId: appointment._id,
+      status: AppointmentStatus.IN_PROGRESS,
+      arrivalTime: expect.any(Date),
+    });
+    expect(appointment).toMatchObject({
+      checkedInBy: staffId,
+      arrivalNotes: 'On time',
+      weightKg: 12,
+      status: AppointmentStatus.IN_PROGRESS,
+    });
+    expect(appointment.save).toHaveBeenCalledTimes(1);
+    expect(pet.weightKg).toBe(12);
+    expect(pet.weightHistory).toEqual([{ weight: 12, recordedAt: expect.any(Date) }]);
+    expect(pet.save).toHaveBeenCalledTimes(1);
+    expect(audit.createLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        performedBy: staffId,
+        action: 'APPOINTMENT_CHECK_IN',
+        newValue: AppointmentStatus.IN_PROGRESS,
+      }),
+    );
+    expect(notify).toHaveBeenCalledWith(
+      expect.objectContaining({ recipientId: pet.ownerId, referenceId: appointment._id }),
+    );
+    expect(notificationSave).toHaveBeenCalledTimes(1);
+  });
+  it('leaves weight history intact when no weight was entered', async () => {
+    const { checkIn, pet } = reception();
+    await checkIn();
+    expect(pet.weightHistory).toEqual([]);
+    expect(pet.save).not.toHaveBeenCalled();
+  });
+  it('rejects a second check-in without repeating side effects', async () => {
+    const { appointment, checkIn, notify, audit } = reception();
+    await checkIn();
+    await expect(checkIn()).rejects.toThrow('SCHEDULED');
+    expect(appointment.save).toHaveBeenCalledTimes(1);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(audit.createLog).toHaveBeenCalledTimes(1);
+  });
+});
