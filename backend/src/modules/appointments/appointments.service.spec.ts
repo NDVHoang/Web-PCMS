@@ -121,3 +121,46 @@ describe('Appointment identifiers', () => {
     });
   });
 });
+
+describe('Medical bookings', () => {
+  it('reserves a 30 minute slot for the pet owner and returns the saved QR code', async () => {
+    const { book, appointment, medical, users, pet, doctor, request } = booking();
+    await expect(book()).resolves.toEqual({
+      appointmentId: appointment._id,
+      qrCode: appointment.qrCode,
+    });
+    expect(users.findOne).toHaveBeenCalledWith({
+      _id: doctor._id,
+      role: UserRole.DOCTOR,
+      status: AccountStatus.ACTIVE,
+    });
+    expect(medical).toHaveBeenCalledWith(
+      expect.objectContaining({
+        petId: pet._id,
+        ownerId: pet.ownerId,
+        doctorId: doctor._id,
+        appointmentType: AppointmentType.MEDICAL,
+        status: AppointmentStatus.SCHEDULED,
+        scheduledDate: new Date(request.scheduledDate),
+        scheduledTime: '09:00',
+        estimatedDuration: 30,
+        symptoms: request.symptoms,
+        idempotencyKey: 'request-1',
+        slotKey: request.doctorId + ':2030-01-07:09:00',
+      }),
+    );
+    expect(appointment.save).toHaveBeenCalledTimes(1);
+  });
+  it('stops before doctor lookup for a missing pet', async () => {
+    const { book, pets, users } = booking();
+    pets.findById.mockReturnValue(query(null));
+    await expect(book()).rejects.toMatchObject({ status: 404, message: 'Không tìm thấy thú cưng' });
+    expect(users.findOne).not.toHaveBeenCalled();
+  });
+  it('requires an active doctor', async () => {
+    const { book, users, medical } = booking();
+    users.findOne.mockReturnValue(query(null));
+    await expect(book()).rejects.toMatchObject({ status: 404, message: 'Không tìm thấy bác sĩ' });
+    expect(medical).not.toHaveBeenCalled();
+  });
+});
