@@ -1,10 +1,11 @@
 import axios, { AxiosInstance, AxiosError } from "axios";
 import Cookies from "js-cookie";
 import { useAuthStore } from "@/stores/authStore";
+import { API_URL } from "@/lib/endpoints";
 
 // ✓ Tạo Axios instance với base URL
 const api: AxiosInstance = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api/v1",
+  baseURL: API_URL,
   timeout: 10000,
   withCredentials: true,
 });

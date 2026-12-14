@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { API_URL } from "./src/lib/endpoints";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['127.0.0.1'],
@@ -46,33 +47,19 @@ const nextConfig: NextConfig = {
     ];
   },
 
-  // ✓ Redirect HTTP to HTTPS trong production / Route API calls
-  async redirects() {
+  async rewrites() {
+    const uploadOrigin = (process.env.NEXT_PUBLIC_IMAGE_HOST || new URL(API_URL).origin)
+      .replace(/\/+$/, "");
     return [
       {
-        source: "/api/:path*",
-        destination: `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}/:path*`,
-        permanent: true,
+        source: "/api/v1/:path*",
+        destination: `${API_URL}/:path*`,
       },
-    ];
-  },
-
-  // ✓ Proxy static uploads to backend
-  async rewrites() {
-    const backendUrl = process.env.NEXT_PUBLIC_API_URL 
-      ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api$/, '')
-      : 'http://localhost:3001';
-      
-    return [
       {
         source: "/uploads/:path*",
-        destination: `${backendUrl}/uploads/:path*`,
+        destination: `${uploadOrigin}/uploads/:path*`,
       },
     ];
-  },
-
-  env: {
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api',
   },
 };
 
