@@ -5,7 +5,7 @@ import { Toaster } from 'sonner';
 
 export const metadata: Metadata = {
   title: 'PCMS - Pet Management Center System',
-  description: 'Hệ thống quản lý Trung tâm Chăm sóc Thú cưng',
+  description: 'Hệ thống Quản lý Trung tâm Chăm sóc Thú cưng',
 };
 
 export default function RootLayout({
