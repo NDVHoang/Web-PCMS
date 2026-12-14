@@ -359,3 +359,81 @@ describe.each([AppointmentType.MEDICAL, AppointmentType.GROOMING])('%s check-in'
     expect(audit.createLog).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Grooming service compatibility', () => {
+  function spa() {
+    const ctx = booking();
+    const wash = {
+      _id: new Types.ObjectId(),
+      name: 'Wash',
+      petType: 'DOG',
+      duration: 30,
+      sizeTiers: [
+        { size: 'SMALL', price: 90000, extraMinutes: 5 },
+        { size: 'MEDIUM', price: 120000, extraMinutes: 10 },
+      ],
+    };
+    ctx.services.find.mockReturnValue(query([wash]));
+    ctx.grooming.mockReturnValue(ctx.appointment);
+    const bookSpa = () =>
+      ctx.service.createGrooming(
+        {
+          petId: ctx.request.petId,
+          staffId: ctx.doctor._id.toString(),
+          scheduledDate: ctx.request.scheduledDate,
+          scheduledTime: ctx.request.scheduledTime,
+          serviceIds: [wash._id.toString()],
+        },
+        {},
+        'spa-1',
+      );
+    return { ...ctx, wash, bookSpa };
+  }
+  it.each([
+    ['DOG', 10, 90000, 5],
+    ['DOG', 10.1, 120000, 10],
+    ['CAT', 4, 90000, 5],
+    ['CAT', 4.1, 120000, 10],
+  ] as const)(
+    'snapshots the correct price and time for a %s weighing %d kg',
+    async (species, weight, price, extra) => {
+      const { pet, wash, bookSpa, grooming, appointment } = spa();
+      pet.species = wash.petType = species;
+      pet.weightKg = weight;
+      await bookSpa();
+      expect(grooming).toHaveBeenCalledWith(
+        expect.objectContaining({
+          appointmentType: AppointmentType.GROOMING,
+          estimatedDuration: wash.duration + extra,
+          selectedServices: [
+            expect.objectContaining({
+              serviceId: wash._id,
+              priceSnapshot: price,
+              extraMinutes: extra,
+            }),
+          ],
+        }),
+      );
+      expect(appointment.save).toHaveBeenCalledTimes(1);
+    },
+  );
+  it('rejects a service for another species', async () => {
+    const { pet, bookSpa, grooming } = spa();
+    pet.species = 'CAT';
+    await expect(bookSpa()).rejects.toThrow('chỉ dành cho loài DOG');
+    expect(grooming).not.toHaveBeenCalled();
+  });
+  it('rejects an unsupported size', async () => {
+    const { pet, bookSpa, grooming } = spa();
+    pet.weightKg = 46;
+    await expect(bookSpa()).rejects.toThrow('XLARGE');
+    expect(grooming).not.toHaveBeenCalled();
+  });
+  it('requires all selected services to be active', async () => {
+    const { services, bookSpa, wash, grooming } = spa();
+    services.find.mockReturnValue(query([]));
+    await expect(bookSpa()).rejects.toThrow('dịch vụ làm đẹp không hợp lệ');
+    expect(services.find).toHaveBeenCalledWith({ _id: { $in: [wash._id] }, isActive: true });
+    expect(grooming).not.toHaveBeenCalled();
+  });
+});
