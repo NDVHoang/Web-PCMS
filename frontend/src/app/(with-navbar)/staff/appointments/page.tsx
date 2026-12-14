@@ -254,8 +254,8 @@ export default function StaffAppointmentsPage() {
 
       {/* Modal Check-in */}
       {isCheckInModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="bg-[#112328] border border-gray-800 rounded-3xl shadow-xl w-full max-w-md p-6 animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 sm:p-4 backdrop-blur-sm">
+          <div className="bg-[#112328] border border-gray-800 rounded-3xl shadow-xl w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 sm:p-6 animate-in zoom-in-95 duration-200">
             <h2 className="text-2xl font-bold font-display mb-4 text-white">Check-in Lịch hẹn</h2>
             <form onSubmit={submitCheckIn} className="space-y-4">
               <div>
