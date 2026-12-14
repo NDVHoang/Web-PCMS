@@ -1,3 +1,4 @@
+import { AppointmentStatus, AppointmentType } from './schemas/appointment.schema';
 import { Types } from 'mongoose';
 import { AccountStatus, UserRole } from '../users/schemas/user.schema';
 import { AppointmentsService } from './appointments.service';
@@ -61,5 +62,62 @@ describe('AppointmentsService lookup', () => {
     expect(users.find).toHaveBeenCalledWith({ role, status: AccountStatus.ACTIVE });
     expect(select).toHaveBeenCalledWith('_id fullName email phone department');
     expect(result).toEqual(people);
+  });
+});
+
+function booking() {
+  const mocks = setup();
+  const pet = {
+    _id: new Types.ObjectId(),
+    ownerId: new Types.ObjectId(),
+    species: 'DOG',
+    weightKg: 10,
+    weightHistory: [],
+    save: jest.fn(),
+  };
+  const doctor = { _id: new Types.ObjectId() };
+  const appointment = {
+    _id: new Types.ObjectId(),
+    qrCode: 'APT-001',
+    ownerId: pet.ownerId,
+    petId: pet._id,
+    appointmentType: AppointmentType.MEDICAL,
+    status: AppointmentStatus.SCHEDULED,
+    save: jest.fn(),
+  };
+  mocks.appointments.findById.mockReturnValue(query(appointment));
+  mocks.appointments.findOne.mockReturnValue(query(null));
+  mocks.pets.findById.mockReturnValue(query(pet));
+  mocks.users.findOne.mockReturnValue(query(doctor));
+  mocks.medical.mockReturnValue(appointment);
+  mocks.leave.findOne.mockReturnValue(query(null));
+  const shift = { dayOfWeek: 1, startTime: '08:00', endTime: '12:00', isLeaveDay: false };
+  mocks.schedules.findOne.mockReturnValue(query({ weeklyHours: [shift] }));
+  const request = {
+    petId: pet._id.toString(),
+    doctorId: doctor._id.toString(),
+    scheduledDate: '2030-01-07',
+    scheduledTime: '09:00',
+    symptoms: 'Cough',
+  };
+  const book = (scheduledTime = request.scheduledTime) =>
+    mocks.service.createMedical({ ...request, scheduledTime }, {}, 'request-1');
+  return { ...mocks, pet, doctor, appointment, request, shift, book };
+}
+
+describe('Appointment identifiers', () => {
+  it('looks up a short QR code without attempting an ObjectId conversion', async () => {
+    const { service, appointments, appointment } = booking();
+    appointments.findOne.mockReturnValue(query(appointment));
+    await expect(service.findByIdentifier(appointment.qrCode)).resolves.toBe(appointment);
+    expect(appointments.findOne).toHaveBeenCalledWith({ qrCode: appointment.qrCode });
+  });
+  it('also considers QR codes that look like an ObjectId', async () => {
+    const { service, appointments, appointment } = booking();
+    const id = appointment._id.toString();
+    await service.findByIdentifier(id);
+    expect(appointments.findOne).toHaveBeenCalledWith({
+      $or: [{ _id: appointment._id }, { qrCode: id }],
+    });
   });
 });
