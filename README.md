@@ -29,7 +29,7 @@ Cần Node.js 24 LTS, npm và Docker Compose v2 trở lên. Lượt rà soát tr
 
 2. Điền mật khẩu Redis cục bộ giống nhau trong `.env` gốc và `backend/.env.local`. Trong backend, đặt riêng `JWT_SECRET`, `JWT_REFRESH_SECRET` và mật khẩu đủ mạnh cho `SEED_PASSWORD`. Có thể phát sinh giá trị ngẫu nhiên bằng `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. MongoDB của Compose chỉ xuất cổng loopback, dành cho demo local. Dùng URI mặc định vào DB `pcms_demo` hoặc một tên bắt đầu bằng `pcms_demo_`. Nếu cổng đã bận, đổi `PCMS_MONGO_PORT` và `PCMS_REDIS_PORT` ở tệp gốc và đổi cổng tương ứng trong URI MongoDB và `REDIS_PORT` ở backend.
 
-3. Chờ hai dịch vụ healthy rồi chạy seed giả lập.
+3. Chờ hai dịch vụ có trạng thái healthy rồi chạy seed giả lập.
 
    ```powershell
    docker compose up -d --wait
