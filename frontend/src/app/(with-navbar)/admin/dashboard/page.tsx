@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ExportReport } from "@/components/features/reports/ExportReport";
+import type { ReportData, ReportPeriod } from "@/components/features/reports/report-data";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -23,7 +25,6 @@ import {
   KPISummary,
   RevenueDataPoint,
   PetRegistrationDataPoint,
-  ServiceUsageDataPoint,
   HealthTrendDataPoint
 } from "@/services/report.service";
 import { DollarSign, Activity, Users, HeartPulse, Filter, Calendar, AlertTriangle } from "lucide-react";
@@ -57,7 +58,8 @@ export default function AdminDashboardPage() {
   const [kpi, setKpi] = useState<KPISummary | null>(null);
   const [revenueData, setRevenueData] = useState<RevenueDataPoint[]>([]);
   const [petData, setPetData] = useState<PetRegistrationDataPoint[]>([]);
-  const [serviceData, setServiceData] = useState<ServiceUsageDataPoint[]>([]);
+  const [serviceData, setServiceData] = useState<ReportData["services"]>([]);
+  const [period, setPeriod] = useState<ReportPeriod | null>(null);
   const [healthData, setHealthData] = useState<HealthTrendDataPoint[]>([]);
 
 
@@ -109,6 +111,7 @@ useEffect(() => {
       const dateFrom = dateFromObj.toISOString().split("T")[0];
 
       const params = { dateFrom, dateTo };
+      setPeriod(null);
 
       const [kpiSummary, revenueReport, petRegistrationsReport, serviceUsageReport, healthTrendsReport] = await Promise.all([
         reportService.getKPISummary(params).catch(() => null),
@@ -171,6 +174,7 @@ useEffect(() => {
         revenue: item.revenue
       })));
       setIsServiceMock(false);
+      setPeriod(params);
 
       setHealthData((healthTrendsReport || []).map((item: any) => ({
         petId: item.disease || "unknown",
@@ -229,7 +233,7 @@ useEffect(() => {
 
   return (
     <div className="p-4 md:p-8 w-full max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-display font-bold text-gray-900 dark:text-white">
             Tổng quan Hoạt động
@@ -238,6 +242,7 @@ useEffect(() => {
             Báo cáo thống kê doanh thu, khách hàng và hoạt động phòng khám.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-3 max-w-full">
         <div className="flex items-center gap-2 bg-white dark:bg-secondary-dark p-1.5 rounded-2xl border border-gray-100 dark:border-neutral-dark shadow-sm overflow-x-auto">
           {[
             { value: "7_DAYS", label: "7 ngày qua" },
@@ -257,6 +262,10 @@ useEffect(() => {
               {range.label}
             </button>
           ))}
+        </div>
+          {period && kpi && (
+            <ExportReport data={{ period, summary: kpi, revenue: revenueData, registrations: petData, services: serviceData }} />
+          )}
         </div>
       </div>
 
