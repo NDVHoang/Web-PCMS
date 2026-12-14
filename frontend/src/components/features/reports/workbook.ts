@@ -10,6 +10,7 @@ interface Table {
 }
 
 export async function writeWorkbook(period: ReportPeriod, tables: Table[]) {
+  if (!tables.length) throw new Error("Select at least one worksheet");
   const book = new ExcelJS.Workbook();
   book.creator = "Web-PCMS";
 
@@ -18,7 +19,8 @@ export async function writeWorkbook(period: ReportPeriod, tables: Table[]) {
     sheet.addRow([`Web-PCMS · ${table.name}`]);
     sheet.addRow([`Từ ${period.dateFrom} đến ${period.dateTo}`]);
     sheet.addRow(table.headers);
-    sheet.addRows(table.rows);
+    if (table.rows.length) sheet.addRows(table.rows);
+    else sheet.addRow(["Không có dữ liệu trong kỳ"]);
     sheet.views = [{ state: "frozen", ySplit: 3, showGridLines: false }];
     sheet.properties.defaultRowHeight = 20;
     sheet.columns.forEach((column, index) => {

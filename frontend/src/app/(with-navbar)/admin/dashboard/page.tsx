@@ -83,8 +83,7 @@ useEffect(() => {
   }, [mounted, isLoading, isAuthenticated, user, router]);
 
   // Fetch Reports
-  const fetchReports = async () => {
-    if (user?.role !== "ADMIN") return;
+  const fetchReports = async (signal: AbortSignal) => {
 
     try {
       setLoadingData(true);
@@ -94,12 +93,14 @@ useEffect(() => {
 
       const [kpiSummary, revenueReport, petRegistrationsReport, serviceUsageReport, healthTrendsReport] = await Promise.all([
         reportService.getKPISummary(params).catch(() => null),
-        reportService.getRevenueReport(params).catch(() => []),
-        reportService.getPetRegistrationsReport(params).catch(() => []),
-        reportService.getServiceUsageReport(params).catch(() => []),
-        reportService.getHealthTrendsReport(params).catch(() => []),
+        reportService.getRevenueReport(params).catch(() => null),
+        reportService.getPetRegistrationsReport(params).catch(() => null),
+        reportService.getServiceUsageReport(params).catch(() => null),
+        reportService.getHealthTrendsReport(params).catch(() => null),
       ]);
 
+      if (signal.aborted) return;
+      setKpi(null);
       if (kpiSummary) {
         const newPetsRegistered = (petRegistrationsReport || []).reduce((acc: number, curr: any) => acc + (curr.count || 0), 0);
         const topDiseases = (healthTrendsReport || []).map((h: any) => ({
@@ -118,7 +119,7 @@ useEffect(() => {
 
       setRevenueData((revenueReport || []).map((item: any) => ({
         date: item.date || item._id,
-        revenue: item.amount || item.revenue || 0
+        revenue: item.amount ?? item.revenue ?? 0
       })));
       setIsRevenueMock(false);
 
@@ -153,7 +154,7 @@ useEffect(() => {
         revenue: item.revenue
       })));
       setIsServiceMock(false);
-      setPeriod(params);
+
 
       setHealthData((healthTrendsReport || []).map((item: any) => ({
         petId: item.disease || "unknown",
@@ -164,20 +165,24 @@ useEffect(() => {
         severity: (item.caseCount || 0) > 5 ? "HIGH" : "MEDIUM"
       })));
 
+      if (kpiSummary && revenueReport && petRegistrationsReport && serviceUsageReport && healthTrendsReport) {
+        setPeriod(params);
+      }
     } catch (error) {
       console.error("Lỗi khi tải báo cáo:", error);
     } finally {
-      setLoadingData(false);
+      if (!signal.aborted) setLoadingData(false);
     }
   };
 
   useEffect(() => {
-    if (mounted && user?.role === "ADMIN") {
-      fetchReports();
-    }
-  }, [user, timeRange, mounted]);
+    if (!mounted || !isAuthenticated || user?.role !== "ADMIN") return;
+    const controller = new AbortController();
+    void fetchReports(controller.signal);
+    return () => controller.abort();
+  }, [user, timeRange, mounted, isAuthenticated]);
 
-  if (!mounted || isLoading || loadingData || user?.role !== "ADMIN") {
+  if (!mounted || !isAuthenticated || isLoading || loadingData || user?.role !== "ADMIN") {
     return (
       <div className="p-4 md:p-8 w-full max-w-7xl mx-auto space-y-6 animate-pulse">
         <div className="h-8 w-64 bg-gray-200 dark:bg-gray-800 rounded-lg mb-8"></div>
@@ -222,23 +227,27 @@ useEffect(() => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 max-w-full">
-        <div className="flex items-center gap-2 bg-white dark:bg-secondary-dark p-1.5 rounded-2xl border border-gray-100 dark:border-neutral-dark shadow-sm overflow-x-auto">
-          {ranges.map((range) => (
-            <button
-              key={range.value}
-              onClick={() => setTimeRange(range.value)}
-              className={`px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
-                timeRange === range.value
-                  ? "bg-[#0d2b26] text-white dark:bg-emerald-600 shadow-md"
-                  : "text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-neutral-dark"
-              }`}
-            >
-              {range.label}
-            </button>
-          ))}
-        </div>
-          {period && kpi && (
+          <div className="flex items-center gap-2 bg-white dark:bg-secondary-dark p-1.5 rounded-2xl border border-gray-100 dark:border-neutral-dark shadow-sm overflow-x-auto">
+            {ranges.map((range) => (
+              <button
+                key={range.value}
+                onClick={() => setTimeRange(range.value)}
+                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all whitespace-nowrap ${
+                  timeRange === range.value
+                    ? "bg-[#0d2b26] text-white dark:bg-emerald-600 shadow-md"
+                    : "text-gray-500 hover:bg-gray-50 dark:text-gray-400 dark:hover:bg-neutral-dark"
+                }`}
+              >
+                {range.label}
+              </button>
+            ))}
+          </div>
+          {period && kpi ? (
             <ExportReport data={{ period, summary: kpi, revenue: revenueData, registrations: petData, services: serviceData }} />
+          ) : (
+            <p role="alert" className="max-w-xs text-sm text-amber-700 dark:text-amber-300">
+              Chưa tải đủ dữ liệu để xuất Excel. Hãy tải lại trang để thử lại.
+            </p>
           )}
         </div>
       </div>
