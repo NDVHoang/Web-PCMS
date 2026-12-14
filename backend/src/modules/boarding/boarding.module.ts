@@ -11,6 +11,7 @@ import { Room, RoomSchema } from './schemas/room.schema';
 import { DailyCareRecord, DailyCareRecordSchema } from './schemas/daily-care-record.schema';
 import { Notification, NotificationSchema } from '../notifications/schemas/notification.schema';
 
+import { PaymentsModule } from '../payments/payments.module';
 import { PetsModule } from '../pets/pets.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 
@@ -23,6 +24,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
       { name: Notification.name, schema: NotificationSchema },
     ]),
     PetsModule,
+    PaymentsModule,
     NotificationsModule,
   ],
   controllers: [BoardingBookingsController, BoardingController, RoomsController],

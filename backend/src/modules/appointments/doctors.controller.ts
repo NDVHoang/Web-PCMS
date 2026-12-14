@@ -46,7 +46,7 @@ export class DoctorsController {
     if (req.user?.role === UserRole.DOCTOR && req.user?.userId !== doctorId) {
       throw new ForbiddenException('Bác sĩ chỉ có thể xem lịch trống của chính mình');
     }
-    const slots = await this.appointmentsService.getAvailableSlots(doctorId, date);
+    const slots = await this.appointmentsService.getAvailableSlots('MEDICAL', date, doctorId);
     return {
       success: true,
       data: {

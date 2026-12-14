@@ -3,7 +3,6 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export enum PaymentMethod {
   VNPAY = 'VNPAY',
-  MOMO = 'MOMO',
 }
 
 export class CreateCheckoutSessionDto {

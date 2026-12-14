@@ -56,7 +56,7 @@ export const paymentService = {
   // Khởi tạo phiên thanh toán trực tuyến
   createCheckoutSession: async (payload: {
     invoiceId: string;
-    paymentMethod: "VNPAY" | "MOMO";
+    paymentMethod: "VNPAY";
   }) => {
     const response = await api.post("/payments/checkout-sessions", payload, {
       headers: { "x-idempotency-key": crypto.randomUUID() },
@@ -64,7 +64,14 @@ export const paymentService = {
     return response.data;
   },
 
-  // Admin hoàn tiền (refund)
+  getCheckoutStatus: async (txId: string): Promise<{
+    invoiceId?: string; amount: number; status: string;
+  }> => {
+    const response = await api.get('/payments/checkout-sessions/' + encodeURIComponent(txId));
+    return response.data.data;
+  },
+
+  // Ghi nhận hoàn tiền nội bộ
   refundPayment: async (data: any) => {
     const response = await api.post("/payments/refund", data);
     return response.data;

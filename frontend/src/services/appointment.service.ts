@@ -37,6 +37,11 @@ export interface RoomItem {
 // ─── Service ───
 
 export const appointmentService = {
+  updateAppointmentStatus: async (id: string, status: string) => {
+    const response = await api.patch('/appointments/' + id + '/status', { status });
+    return response.data;
+  },
+
   // Lấy danh sách lịch hẹn chung
   getAppointments: async (params?: any) => {
     const response = await api.get("/appointments", { params: { limit: 100, ...params } });

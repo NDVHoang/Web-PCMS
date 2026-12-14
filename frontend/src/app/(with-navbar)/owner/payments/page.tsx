@@ -10,7 +10,7 @@ const statusConfig: Record<string, { label: string; color: string; icon: any }> 
   PENDING: { label: "Chờ thanh toán", color: "text-amber-600 bg-amber-100", icon: Clock },
   SUCCESS: { label: "Đã thanh toán", color: "text-emerald-600 bg-emerald-100", icon: CheckCircle },
   FAILED: { label: "Thất bại", color: "text-red-600 bg-red-100", icon: XCircle },
-  REFUNDED: { label: "Đã hoàn tiền", color: "text-blue-600 bg-blue-100", icon: Receipt },
+  REFUNDED: { label: "Đã ghi hoàn tiền", color: "text-blue-600 bg-blue-100", icon: Receipt },
   PARTIALLY_REFUNDED: { label: "Hoàn tiền một phần", color: "text-purple-600 bg-purple-100", icon: Receipt },
 };
 
@@ -241,7 +241,7 @@ export default function OwnerPaymentsPage() {
                 {payments.map((payment) => {
                   const statusInfo = statusConfig[payment.status] || { label: payment.status, color: "bg-gray-100 text-gray-700", icon: Receipt };
                   const StatusIcon = statusInfo.icon;
-                  const isPending = payment.status === "PENDING";
+                  const isPending = payment.status === "PENDING" || payment.status === "FAILED";
                   
                   return (
                     <tr key={payment._id} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/50 transition-colors">

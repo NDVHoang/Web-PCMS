@@ -46,7 +46,7 @@ export class PrescriptionsController {
   }
 
   @Patch(':id/status')
-  @ApiOperation({ summary: 'Cập nhật trạng thái đơn thuốc (Ký số / Hủy đơn)' })
+  @ApiOperation({ summary: 'Xác nhận hoặc hủy đơn thuốc' })
   @ApiResponse({ status: 200, description: 'Cập nhật trạng thái thành công' })
   async updateStatus(
     @Request() req: any,
@@ -64,7 +64,7 @@ export class PrescriptionsController {
       success: true,
       message:
         dto.status === PrescriptionStatus.SIGNED_READ_ONLY
-          ? 'Ký đơn thuốc thành công'
+          ? 'Đã xác nhận đơn thuốc'
           : 'Hủy đơn thuốc thành công',
       data: prescription,
       timestamp: new Date().toISOString(),

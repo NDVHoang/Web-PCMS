@@ -116,6 +116,9 @@ export class Prescription extends Document {
   @Prop({ type: Date, required: false })
   signedAt?: Date;
 
+  @Prop()
+  confirmedBy?: string;
+
   @Prop({ type: Date, required: false })
   cancelledAt?: Date;
 
@@ -168,8 +171,8 @@ PrescriptionSchema.pre('save', function () {
 
   // Auto-set khi ký
   if (this.status === PrescriptionStatus.SIGNED_READ_ONLY) {
-    if (!this.doctorSignatureHash) {
-      throw new Error('Thiếu chữ ký bác sĩ');
+    if (!this.confirmedBy && !this.doctorSignatureHash) {
+      throw new Error('Thiếu thông tin bác sĩ xác nhận đơn thuốc');
     }
     if (!this.signedAt) {
       this.signedAt = new Date();

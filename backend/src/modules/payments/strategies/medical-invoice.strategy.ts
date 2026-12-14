@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { ClientSession, Model } from 'mongoose';
 import { InvoiceStrategy } from './invoice.strategy';
 import {
   Appointment,
@@ -113,14 +113,14 @@ export class MedicalInvoiceStrategy implements InvoiceStrategy {
     };
   }
 
-  async onPaymentSuccess(referenceId: string): Promise<void> {
+  async onPaymentSuccess(referenceId: string, session: ClientSession): Promise<void> {
     const appointment =
-      (await this.appointmentModel.findById(referenceId).exec()) ||
-      (await this.appointmentModel.findOne({ qrCode: referenceId }).exec());
-    if (!appointment) return;
+      (await this.appointmentModel.findById(referenceId).session(session).exec()) ||
+      (await this.appointmentModel.findOne({ qrCode: referenceId }).session(session).exec());
+    if (!appointment) throw new NotFoundException('Không tìm thấy lịch hẹn');
 
     appointment.status = AppointmentStatus.COMPLETED;
     appointment.checkedOutAt = new Date();
-    await appointment.save();
+    await appointment.save({ session });
   }
 }

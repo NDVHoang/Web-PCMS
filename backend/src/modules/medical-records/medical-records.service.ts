@@ -1,6 +1,7 @@
 import {
   Injectable,
   NotFoundException,
+  ForbiddenException,
   BadRequestException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -376,12 +377,17 @@ export class MedicalRecordsService {
     return record.save();
   }
 
-  async updateStatus(id: string, dto: UpdateMedicalRecordStatusDto): Promise<MedicalRecord> {
-    const record = await this.findOne(id);
+  async updateStatus(id: string, dto: UpdateMedicalRecordStatusDto, doctorId: string): Promise<MedicalRecord> {
+    const record = await this.medicalRecordModel.findById(id).exec();
+    if (!record) throw new NotFoundException('Không tìm thấy bệnh án');
+    if (record.doctorId.toString() !== doctorId) {
+      throw new ForbiddenException('Chỉ bác sĩ phụ trách được xác nhận bệnh án');
+    }
     const currentStatus = record.status;
     const targetStatus = dto.status;
 
     if (currentStatus === targetStatus) {
+      if (targetStatus === MedicalRecordStatus.FINALIZED) return record;
       throw new UnprocessableEntityException(`Bệnh án đã ở trạng thái ${targetStatus}`);
     }
 
@@ -392,11 +398,6 @@ export class MedicalRecordsService {
     }
 
     if (targetStatus === MedicalRecordStatus.FINALIZED) {
-      const signatureHash = dto.doctorSignatureHash || record.doctorSignatureHash;
-      if (!signatureHash) {
-        throw new UnprocessableEntityException('Thiếu chữ ký số của bác sĩ để chốt bệnh án');
-      }
-
       const primaryDiagnosis = dto.primaryDiagnosis || record.primaryDiagnosis;
       if (!primaryDiagnosis || primaryDiagnosis.length === 0) {
         throw new UnprocessableEntityException(
@@ -404,7 +405,7 @@ export class MedicalRecordsService {
         );
       }
 
-      record.doctorSignatureHash = signatureHash;
+      record.finalizedBy = doctorId;
       record.status = MedicalRecordStatus.FINALIZED;
       record.finalizedAt = new Date();
 

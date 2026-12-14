@@ -117,17 +117,18 @@ export default function StaffAppointmentsPage() {
   };
 
   const handleApprove = async (id: string) => {
-    // Lời gọi API giả định:
-    // await api.patch(`/appointments/${id}/status`, { status: "SCHEDULED" });
-    toast.success(`Đã duyệt lịch hẹn #${id.substring(0, 8)}`);
-    fetchAppointments();
+    try {
+      await appointmentService.updateAppointmentStatus(id, "SCHEDULED");
+      toast.success("Đã duyệt lịch hẹn.");
+      await fetchAppointments();
+    } catch {
+      toast.error("Không thể duyệt lịch hẹn.");
+    }
   };
 
-  const handleReject = async (id: string) => {
-    // Lời gọi API giả định:
-    // await api.patch(`/appointments/${id}/status`, { status: "CANCELLED" });
-    toast.success(`Đã từ chối lịch hẹn #${id.substring(0, 8)}`);
-    fetchAppointments();
+  const handleReject = (id: string) => {
+    const appointment = appointments.find((item) => (item.id || item._id) === id);
+    if (appointment) handleCancelClick(appointment);
   };
 
   const handleViewDetails = (apt: any) => {

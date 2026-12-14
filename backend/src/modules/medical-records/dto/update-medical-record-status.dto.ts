@@ -9,7 +9,7 @@ export class UpdateMedicalRecordStatusDto {
 
   @ApiProperty({
     required: false,
-    description: 'Chữ ký số của bác sĩ (Bắt buộc khi status = FINALIZED)',
+    description: 'Trường cũ để tương thích với client trước đây',
   })
   @IsOptional()
   @IsString()

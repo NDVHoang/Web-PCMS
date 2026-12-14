@@ -29,6 +29,8 @@ import {
   NotificationStatus,
 } from '../notifications/schemas/notification.schema';
 import { User, UserRole, AccountStatus } from '../users/schemas/user.schema';
+import { PaymentsService } from '../payments/payments.service';
+import { PaymentMethod, PaymentServiceType } from '../payments/schemas/payment.schema';
 import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
@@ -43,6 +45,7 @@ export class BoardingService {
     @InjectModel(User.name) private readonly userModel: Model<User>,
     private readonly petsService: PetsService,
     private readonly notificationsService: NotificationsService,
+    private readonly paymentsService: PaymentsService,
   ) {}
   async holdRoom(user: any, dto: InitiateBookingDto, idempotencyKey: string) {
     // Validate pet existence and ownership
@@ -317,30 +320,12 @@ export class BoardingService {
       .exec();
   }
 
-  async payDeposit(id: string, _user: any) {
-    const booking = await this.boardingBookingModel.findById(id).exec();
-    if (!booking) {
-      throw new NotFoundException('Không tìm thấy đơn đặt phòng');
-    }
-    if (booking.status !== BookingStatus.DRAFT) {
-      throw new BadRequestException('Chỉ có thể thanh toán cọc cho đơn ở trạng thái DRAFT');
-    }
-    if (booking.lockExpireAt && booking.lockExpireAt < new Date()) {
-      throw new BadRequestException('Khóa phòng đã hết hạn, vui lòng đặt lại');
-    }
-
-    booking.status = BookingStatus.CONFIRMED;
-    booking.depositPaidAt = new Date();
-    booking.isLocked = false;
-
-    const room = await this.roomModel.findById(booking.roomId).exec();
-    if (room) {
-      room.status = RoomStatus.RESERVED;
-      await room.save();
-    }
-
-    await booking.save();
-    return booking;
+  async payDeposit(id: string, actor: { userId: string; role: UserRole }) {
+    const payment = await this.paymentsService.createInvoice(actor, {
+      referenceId: id, serviceType: PaymentServiceType.BOARDING_DEPOSIT,
+    });
+    await this.paymentsService.payInvoice(actor, payment.id, PaymentMethod.CASH);
+    return this.boardingBookingModel.findById(id).exec();
   }
 
   async updateBookingStatus(id: string, _staffId: string, dto: UpdateBoardingStatusDto) {

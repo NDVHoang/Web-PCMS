@@ -85,6 +85,8 @@ function normalizeMedicalRecord(rec: any): MedicalRecord {
       heartRateBpm: rec.heartRateBpm ?? null,
       respiratoryRate: rec.respiratoryRateBpm ?? rec.respiratoryRate ?? null,
     },
+    prescriptionId: rec.prescriptionIds?.find((p: { status: string }) => p.status !== "CANCELLED")?._id,
+    prescriptionStatus: rec.prescriptionIds?.find((p: { status: string }) => p.status !== "CANCELLED")?.status,
     prescriptions: (rec.prescriptions || rec.prescriptionIds || []).flatMap((p: any, idx: number) => {
       // If p is a Prescription object from backend, it has an array of medications
       const meds = Array.isArray(p.medications) ? p.medications : [p];
@@ -319,7 +321,7 @@ export async function uploadLabResult(
 
 export async function finalizeMedicalRecord(
   medicalRecordId: string,
-  payload: { status: string; doctorSignatureHash: string; primaryDiagnosis: string[] }
+  payload: { status: string; primaryDiagnosis: string[] }
 ): Promise<any> {
   const res = await api.patch(`/medical-records/${medicalRecordId}/status`, payload);
   return res.data?.data ?? res.data;

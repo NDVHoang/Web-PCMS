@@ -26,6 +26,7 @@ export default function MedicalRecordsLibraryPage() {
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [results, setResults] = useState<MedicalRecord[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<MedicalRecord | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
 
@@ -62,6 +63,7 @@ export default function MedicalRecordsLibraryPage() {
   }, []);
 
   const handleFetchData = async (queryToSearch: string) => {
+    setLoadError(false);
     setLoading(true);
     setHasSearched(true);
     try {
@@ -80,7 +82,8 @@ export default function MedicalRecordsLibraryPage() {
 
       setResults(filtered);
     } catch {
-      toast.error("Tìm kiếm thất bại. Vui lòng thử lại.");
+      setLoadError(true);
+      setResults([]);
     } finally {
       setLoading(false);
     }
@@ -103,8 +106,7 @@ export default function MedicalRecordsLibraryPage() {
       const rec = await fetchMedicalRecordById(id);
       if (rec) setSelectedRecord(rec);
     } catch {
-      const existing = results.find(r => r._id === id);
-      if (existing) setSelectedRecord(existing);
+      toast.error("Không tải được chi tiết bệnh án.");
     }
   };
 
@@ -212,7 +214,9 @@ export default function MedicalRecordsLibraryPage() {
             {loading && <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary-dark border-t-transparent" />}
           </div>
 
-          {results.length === 0 && !loading ? (
+          {loadError ? (
+            <p role="alert" className="p-6">Không tải được bệnh án. Vui lòng thử lại.</p>
+          ) : results.length === 0 && !loading ? (
             <div className="flex flex-col items-center justify-center py-24 text-foreground/40">
               <div className="w-20 h-20 rounded-full bg-neutral-light dark:bg-neutral-dark/50 flex items-center justify-center mb-5">
                  <FaSearch className="text-3xl opacity-40 text-primary-dark" />

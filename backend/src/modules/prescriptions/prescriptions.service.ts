@@ -6,7 +6,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectModel, InjectConnection } from '@nestjs/mongoose';
-import { Model, Types, Connection } from 'mongoose';
+import { Model, Connection } from 'mongoose';
 import { Prescription, PrescriptionStatus } from './schemas/prescription.schema';
 import { CreatePrescriptionDto } from './dto';
 import { UpdatePrescriptionStatusDto } from './dto/update-prescription-status.dto';
@@ -232,19 +232,13 @@ export class PrescriptionsService {
     const currentStatus = prescription.status;
     const targetStatus = dto.status;
 
-    if (currentStatus === targetStatus) {
-      throw new UnprocessableEntityException(`Đơn thuốc đã ở trạng thái ${targetStatus}`);
-    }
-
     if (targetStatus === PrescriptionStatus.SIGNED_READ_ONLY) {
-      if (role !== UserRole.DOCTOR) {
-        throw new ForbiddenException('Chỉ bác sĩ mới có quyền ký đơn thuốc');
+      if (role !== UserRole.DOCTOR || prescription.doctorId.toString() !== userId) {
+        throw new ForbiddenException('Chỉ bác sĩ kê đơn mới có quyền xác nhận đơn thuốc');
       }
+      if (currentStatus === PrescriptionStatus.SIGNED_READ_ONLY) return prescription;
       if (currentStatus !== PrescriptionStatus.DRAFT) {
-        throw new UnprocessableEntityException('Chỉ có thể ký đơn thuốc ở trạng thái DRAFT');
-      }
-      if (!dto.doctorSignatureHash) {
-        throw new BadRequestException('Thiếu chữ ký số của bác sĩ');
+        throw new UnprocessableEntityException('Chỉ có thể xác nhận đơn thuốc ở trạng thái DRAFT');
       }
 
       // Prepare items for DispenseRecord and FIFO deduct
@@ -271,63 +265,26 @@ export class PrescriptionsService {
         prescription.markModified('medications');
       }
 
-      try {
-        const session = await this.connection.startSession();
-        try {
-          await session.withTransaction(async () => {
-            // Deduct stock FIFO and create DispenseRecord within transaction
-            if (dispenseItems.length > 0) {
-              await this.inventoryService.processDispenseWithSession(
-                prescription._id.toString(),
-                dispenseItems,
-                userId,
-                session,
-              );
-            }
-
-            const qrCodeSuffix = new Types.ObjectId().toHexString().slice(-8).toUpperCase();
-            prescription.status = PrescriptionStatus.SIGNED_READ_ONLY;
-            prescription.doctorSignatureHash = dto.doctorSignatureHash;
-            prescription.signedAt = new Date();
-            prescription.qrCode = `PCMS-RX-${qrCodeSuffix}`;
-
-            await prescription.save({ session });
-          });
-        } finally {
-          await session.endSession();
+      return this.connection.transaction(async (session) => {
+        const current = await this.prescriptionModel.findById(id).session(session).exec();
+        if (!current) throw new NotFoundException('Không tìm thấy đơn thuốc');
+        if (current.status === PrescriptionStatus.SIGNED_READ_ONLY) return current;
+        if (current.status !== PrescriptionStatus.DRAFT) {
+          throw new UnprocessableEntityException('Đơn thuốc không còn ở trạng thái nháp');
         }
-      } catch (error: any) {
-        // If MongoDB is running as standalone (no replica set), fall back to non-transactional execution
-        if (
-          error.message?.includes('replica set') ||
-          error.message?.includes('Transaction numbers')
-        ) {
-          console.warn(
-            'MongoDB is running in standalone mode (no replica set). Falling back to non-transactional execution for Prescription signing.',
-          );
 
-          if (dispenseItems.length > 0) {
-            await this.inventoryService.processDispenseWithSession(
-              prescription._id.toString(),
-              dispenseItems,
-              userId,
-              null, // No session
-            );
-          }
-
-          const qrCodeSuffix = new Types.ObjectId().toHexString().slice(-8).toUpperCase();
-          prescription.status = PrescriptionStatus.SIGNED_READ_ONLY;
-          prescription.doctorSignatureHash = dto.doctorSignatureHash;
-          prescription.signedAt = new Date();
-          prescription.qrCode = `PCMS-RX-${qrCodeSuffix}`;
-
-          await prescription.save();
-        } else {
-          // Re-throw other errors (e.g. InsufficientStockException)
-          throw error;
+        if (isPrescriptionModified) {
+          current.medications = prescription.medications;
         }
-      }
-      return prescription;
+        if (dispenseItems.length > 0) {
+          await this.inventoryService.processDispenseWithSession(id, dispenseItems, userId, session);
+        }
+        current.status = PrescriptionStatus.SIGNED_READ_ONLY;
+        current.confirmedBy = userId;
+        current.signedAt = new Date();
+        await current.save({ session });
+        return current;
+      });
     } else if (targetStatus === PrescriptionStatus.CANCELLED) {
       if (role !== UserRole.ADMIN) {
         throw new ForbiddenException('Chỉ quản trị viên mới có quyền hủy đơn thuốc');

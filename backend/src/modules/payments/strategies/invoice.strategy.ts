@@ -1,3 +1,5 @@
+import type { ClientSession } from 'mongoose';
+
 export interface InvoiceStrategy {
   calculate(
     referenceId: string,
@@ -11,5 +13,5 @@ export interface InvoiceStrategy {
     amount: number;
     ownerId: any;
   }>;
-  onPaymentSuccess(referenceId: string): Promise<void>;
+  onPaymentSuccess(referenceId: string, session: ClientSession): Promise<void>;
 }

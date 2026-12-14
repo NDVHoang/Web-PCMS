@@ -297,6 +297,8 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
         const existingRecord = recs.find(r => r.appointmentId === appointmentId);
         if (existingRecord) {
           setSavedMedicalRecordId(existingRecord._id);
+          setSavedPrescriptionId(existingRecord.prescriptionId ?? null);
+          setHasSignedPrescription(existingRecord.prescriptionStatus === "SIGNED_READ_ONLY");
           
           setForm((prev) => ({
             ...prev,
@@ -380,6 +382,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
       } else {
         const recordData = await submitMedicalRecord(payload, idempotencyKey);
         medicalRecordId = recordData._id;
+        setSavedMedicalRecordId(medicalRecordId);
       }
 
       const completedLabs = form.labOrders.filter(lo => lo.status === "DONE" && lo.resultData);
@@ -414,6 +417,8 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
     mutationFn: async () => {
       if (!savedMedicalRecordId || !appointment) throw new Error("Vui lòng Lưu Lâm Sàng trước khi lưu Đơn thuốc.");
 
+      if (savedPrescriptionId) return savedPrescriptionId;
+      if (form.prescriptions.length === 0) return null;
       const res = await createPrescription({
         petId: appointment.pet._id,
         medicalRecordId: savedMedicalRecordId,
@@ -431,7 +436,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
     },
     onSuccess: (prescriptionId) => {
       if (prescriptionId) setSavedPrescriptionId(prescriptionId);
-      toast.success("Đã lưu Đơn thuốc! Vui lòng chuyển sang Ký số để hoàn thành.");
+      toast.success(prescriptionId ? "Đã lưu đơn thuốc. Hãy xác nhận đơn trước khi chốt bệnh án." : "Có thể chốt bệnh án không kèm đơn thuốc.");
       setWorkflowStep("SIGNATURE");
       setActiveTab("signature");
     },
@@ -448,24 +453,25 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
     },
   });
 
-  // ── useMutation: Ký số & Hoàn thành ──────────────────────────────────────────
+  const confirmPrescription = useMutation({
+    mutationFn: async () => {
+      if (!savedPrescriptionId) throw new Error("Chưa lưu đơn thuốc.");
+      await updatePrescriptionStatus(savedPrescriptionId, { status: "SIGNED_READ_ONLY" });
+    },
+    onSuccess: () => {
+      setHasSignedPrescription(true);
+      toast.success("Đã xác nhận đơn thuốc và cập nhật tồn kho.");
+    },
+    onError: (error: any) => toast.error(error?.response?.data?.message || "Không thể xác nhận đơn thuốc."),
+  });
+
   const finalizeMutation = useMutation({
     mutationFn: async () => {
       if (!savedMedicalRecordId) throw new Error("Chưa lưu bệnh án.");
       await finalizeMedicalRecord(savedMedicalRecordId, {
         status: "FINALIZED",
-        doctorSignatureHash: "AUTO_SIGNATURE_HASH_001", // Mock signature
         primaryDiagnosis: [form.diagnosis.trim()],
       });
-
-      if (savedPrescriptionId) {
-        await updatePrescriptionStatus(savedPrescriptionId, {
-          status: "SIGNED_READ_ONLY",
-          doctorSignatureHash: "AUTO_SIGNATURE_HASH_001",
-        });
-      }
-
-      // Đánh dấu ca khám đã hoàn thành
       await updateAppointmentStatus(appointmentId, "COMPLETED");
     },
     onSuccess: () => {
@@ -502,8 +508,8 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
       toast.error("Vui lòng quay lại tab 'Khám Lâm sàng' và ấn 'Lưu Lâm sàng' trước khi chốt sổ.");
       return;
     }
-    if (form.prescriptions.length > 0 && !hasSignedPrescription) {
-      toast.error("Vui lòng ký đơn thuốc trước khi chốt bệnh án.");
+    if (savedPrescriptionId && !hasSignedPrescription) {
+      toast.error("Vui lòng xác nhận đơn thuốc trước khi chốt bệnh án.");
       return;
     }
     finalizeMutation.mutate();
@@ -614,7 +620,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
                 <div className={`flex items-center justify-center w-5 h-5 rounded-full ${workflowStep === "SIGNATURE" ? "bg-primary-dark/20" : "bg-neutral-light dark:bg-neutral-dark"}`}>
                   3
                 </div>
-                Ký số & Hoàn thành
+                Xác nhận hồ sơ
               </div>
             </div>
 
@@ -664,7 +670,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
                 }`}
               >
                 <FaCheckCircle />
-                Ký số
+                Xác nhận
               </button>
             </div>
           </div>
@@ -764,11 +770,16 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
                     (CDSS enabled)
                   </span>
                 </h3>
-                <PrescriptionTab
-                  petAllergies={appointment.pet.allergies ?? []}
-                  items={form.prescriptions}
-                  onChange={(items) => handleFormChange("prescriptions", items)}
-                />
+                {savedPrescriptionId && (
+                  <p className="mb-3 text-sm">Đơn thuốc đã lưu. Mở bước Xác nhận để tiếp tục.</p>
+                )}
+                <fieldset disabled={!!savedPrescriptionId}>
+                  <PrescriptionTab
+                    petAllergies={appointment.pet.allergies ?? []}
+                    items={form.prescriptions}
+                    onChange={(items) => handleFormChange("prescriptions", items)}
+                  />
+                </fieldset>
               </div>
             )}
 
@@ -778,33 +789,35 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
                 <div>
                   <h3 className="text-sm font-bold text-foreground/70 uppercase tracking-wider mb-2 flex items-center gap-2">
                     <FaPills className="text-primary-dark dark:text-primary-light" />
-                    Ký Đơn thuốc
+                    Xác nhận đơn thuốc
                   </h3>
                   <p className="text-sm text-foreground/60 mb-4">
-                    Vui lòng ký xác nhận đơn thuốc để chuyển sang bộ phận Dược/Thu ngân.
+                    {savedPrescriptionId
+                      ? "Xác nhận đơn thuốc sẽ ghi nhận bác sĩ và cập nhật tồn kho."
+                      : "Ca khám này chưa có đơn thuốc đã lưu."}
                   </p>
                   <button
                     type="button"
-                    onClick={() => setHasSignedPrescription(true)}
-                    disabled={hasSignedPrescription}
+                    onClick={() => confirmPrescription.mutate()}
+                    disabled={!savedPrescriptionId || hasSignedPrescription || confirmPrescription.isPending}
                     className={`px-6 py-3 rounded-xl font-bold text-sm shadow-sm transition-all ${
                       hasSignedPrescription
                         ? "bg-success/20 text-success border border-success cursor-default"
                         : "bg-primary-dark text-white hover:brightness-110"
                     }`}
                   >
-                    {hasSignedPrescription ? "✅ Đã ký Đơn thuốc" : "Ký Đơn thuốc"}
+                    {hasSignedPrescription ? "✅ Đã xác nhận đơn thuốc" : "Xác nhận đơn thuốc"}
                   </button>
                 </div>
                 
                 <hr className="border-neutral-light dark:border-neutral-dark" />
 
-                <div className={`mt-8 bg-neutral-dark/5 dark:bg-neutral-light/5 border border-neutral-light dark:border-neutral-dark rounded-xl p-8 flex flex-col items-center text-center ${!hasSignedPrescription ? "opacity-50 pointer-events-none" : ""}`}>
+                <div className={`mt-8 bg-neutral-dark/5 dark:bg-neutral-light/5 border border-neutral-light dark:border-neutral-dark rounded-xl p-8 flex flex-col items-center text-center ${savedPrescriptionId && !hasSignedPrescription ? "opacity-50 pointer-events-none" : ""}`}>
                   <div className="bg-teal-500/20 p-4 rounded-full mb-4">
                     <FaFileAlt className="text-3xl text-teal-600 dark:text-teal-400" />
                   </div>
                   <h3 className="text-xl font-bold text-foreground mb-2 uppercase tracking-wider">
-                    Ký Bệnh án & Hoàn thành
+                    Chốt bệnh án
                   </h3>
                   <p className="text-sm text-foreground/60 mb-6 max-w-md">
                     Hoàn tất các bước khám, kê đơn và lưu trữ bệnh án vào hệ thống.
@@ -813,7 +826,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
                   <button
                     type="button"
                     onClick={handleFinalize}
-                    disabled={finalizeMutation.isPending || appointment?.status === "COMPLETED"}
+                    disabled={finalizeMutation.isPending || (savedPrescriptionId !== null && !hasSignedPrescription) || appointment?.status === "COMPLETED"}
                     className={`w-full max-w-lg flex justify-center items-center gap-3 font-bold py-4 px-6 rounded-xl shadow-lg transition-all text-lg ${
                       appointment?.status === "COMPLETED" 
                         ? "bg-neutral-light dark:bg-neutral-dark text-foreground/50 cursor-not-allowed" 
@@ -825,7 +838,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
                     ) : (
                       <FaCheckCircle className="text-2xl" />
                     )}
-                    {appointment?.status === "COMPLETED" ? "Bệnh án đã hoàn thành" : "Xác nhận Ký & Hoàn thành ca khám"}
+                    {appointment?.status === "COMPLETED" ? "Bệnh án đã hoàn thành" : "Chốt bệnh án và hoàn thành ca khám"}
                   </button>
                   <p className="text-xs text-danger font-semibold mt-4 bg-danger/10 px-3 py-1.5 rounded-md">
                     ⚠️ Thao tác này sẽ chốt bệnh án (FINALIZED) và không thể hoàn tác.
@@ -846,7 +859,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
                   ) : workflowStep === "PRESCRIPTION" ? (
                     <span className="text-primary-dark dark:text-primary-light font-semibold">2. Kê đơn thuốc</span>
                   ) : (
-                    <span className="text-success dark:text-success font-semibold">3. Ký số & Hoàn thành</span>
+                    <span className="text-success dark:text-success font-semibold">3. Xác nhận hồ sơ</span>
                   )}
                 </p>
                 <p>
@@ -920,7 +933,7 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
               )}
               {workflowStep === "SIGNATURE" && (
                 <div className="text-sm font-bold text-foreground/60 italic">
-                  Chuyển sang Tab "Ký số" để chốt hồ sơ
+                  Chuyển sang Tab "Xác nhận" để chốt hồ sơ
                 </div>
               )}
             </div>

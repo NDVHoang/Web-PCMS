@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -20,10 +21,18 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
   let testMedicalAppointmentId: string;
   let groomingInvoiceId: string;
   let groomingTxId: string;
+  let groomingAmount: number;
   let boardingPaymentId: string;
   let userModel: Model<any>;
 
+  const ipnToken = 'fixture-ipn-token';
+  const signingKey = 'fixture-only-signing-key';
+  const terminalCode = 'FIXTURE';
+
   beforeAll(async () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env, VNP_TMNCODE: terminalCode, VNP_HASHSECRET: signingKey, VNP_IPN_TOKEN: ipnToken,
+    });
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -170,6 +179,8 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
           testCode: 'BLOOD-01',
           testName: 'Xét nghiệm công thức máu',
           urgency: 'ROUTINE',
+          unitPrice: 150000,
+          totalPrice: 150000,
         },
       ],
     });
@@ -192,6 +203,9 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
           frequency: 'BID', // 2 times/day
           durationDays: 5, // 2 * 2 * 5 = 20 units
           cdssStatus: 'SAFE',
+          quantity: 20,
+          unitPrice: 15000,
+          totalPrice: 300000,
         },
       ],
     });
@@ -263,7 +277,8 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
 
       expect(res1.body.success).toBe(true);
       expect(res1.body.data.checkoutUrl).toBeDefined();
-      groomingTxId = idempotencyKey;
+      groomingAmount = Number(new URL(res1.body.data.checkoutUrl).searchParams.get('vnp_Amount')) / 100;
+      groomingTxId = new URL(res1.body.data.checkoutUrl).searchParams.get('vnp_TxnRef')!;
 
       // Call 2 with same idempotency key
       const res2 = await request(app.getHttpServer())
@@ -276,20 +291,17 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
       expect(res2.body.data.checkoutUrl).toEqual(res1.body.data.checkoutUrl);
     });
 
-    it('should process webhook successfully with valid HMAC signature and complete service', async () => {
-      const signature = 'valid-hmac-signature-mock';
-      const webhookPayload = {
-        txId: groomingTxId,
-        vnp_ResponseCode: '00',
+    it('settles a signed IPN exactly once when simultaneous callbacks arrive', async () => {
+      const fields: Record<string, string> = {
+        vnp_TmnCode: terminalCode, vnp_TxnRef: groomingTxId, vnp_Amount: String(groomingAmount * 100),
+        vnp_ResponseCode: '00', vnp_TransactionStatus: '00', vnp_TransactionNo: '12345678',
       };
-
-      const res = await request(app.getHttpServer())
-        .post('/api/v1/payments/webhook')
-        .set('x-hmac-signature', signature)
-        .send(webhookPayload)
-        .expect(201);
-
-      expect(res.body.success).toBe(true);
+      const canonical = new URLSearchParams(Object.entries(fields).sort()).toString();
+      fields.vnp_SecureHash = createHmac('sha512', signingKey).update(canonical).digest('hex');
+      const send = () => request(app.getHttpServer())
+        .get('/api/v1/payments/vnpay/ipn/' + ipnToken).query(fields).expect(200);
+      const results = await Promise.all([send(), send()]);
+      expect(results.map((result) => result.body.RspCode).sort()).toEqual(['00', '02']);
 
       // Verify appointment status updated to COMPLETED
       const appointmentModel = app.get(getModelToken('Appointment'));
@@ -308,26 +320,13 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
         })
         .expect(201);
 
-      const boardingInvoiceId = invoiceRes.body.data.invoiceId;
       boardingPaymentId = invoiceRes.body.data._id;
 
-      // 2. Pay invoice (simulate success)
-      const txId = `tx-boarding-${Date.now()}`;
       await request(app.getHttpServer())
-        .post('/api/v1/payments/checkout-sessions')
-        .set('Authorization', `Bearer ${ownerToken}`)
-        .set('x-idempotency-key', txId)
-        .send({
-          invoiceId: boardingInvoiceId,
-          paymentMethod: 'VNPAY',
-        })
-        .expect(201);
-
-      await request(app.getHttpServer())
-        .post('/api/v1/payments/webhook')
-        .set('x-hmac-signature', 'valid-signature')
-        .send({ txId })
-        .expect(201);
+        .patch('/api/v1/payments/' + boardingPaymentId + '/pay')
+        .set('Authorization', 'Bearer ' + adminToken)
+        .send({ paymentMethod: 'CASH' })
+        .expect(200);
 
       // 3. Request refund
       const refundRes = await request(app.getHttpServer())
@@ -357,31 +356,18 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
         .send({
           referenceId: testMedicalAppointmentId,
           serviceType: 'MEDICAL',
+          examinationFee: 100000,
         })
         .expect(201);
 
       expect(invoiceRes.body.success).toBe(true);
       // Expected amount = (100k exam + 150k lab + 300k med) * 1.1 = 605,000
       expect(invoiceRes.body.data.amount).toBe(605000);
-      const medicalInvoiceId = invoiceRes.body.data.invoiceId;
-
-      // 2. Pay invoice (simulate success)
-      const txId = `tx-medical-${Date.now()}`;
       await request(app.getHttpServer())
-        .post('/api/v1/payments/checkout-sessions')
-        .set('Authorization', `Bearer ${ownerToken}`)
-        .set('x-idempotency-key', txId)
-        .send({
-          invoiceId: medicalInvoiceId,
-          paymentMethod: 'VNPAY',
-        })
-        .expect(201);
-
-      await request(app.getHttpServer())
-        .post('/api/v1/payments/webhook')
-        .set('x-hmac-signature', 'valid-signature')
-        .send({ txId })
-        .expect(201);
+        .patch('/api/v1/payments/' + invoiceRes.body.data._id + '/pay')
+        .set('Authorization', 'Bearer ' + adminToken)
+        .send({ paymentMethod: 'CASH' })
+        .expect(200);
 
       // 3. Verify appointment status updated to COMPLETED
       const appointmentModel = app.get(getModelToken('Appointment'));
@@ -612,6 +598,7 @@ describe('M6 - Support, Finance & System Utilities (e2e)', () => {
   });
 
   afterAll(async () => {
+    jest.restoreAllMocks();
     if (userModel) {
       await userModel.updateOne({ email: 'staff.binh@example.invalid' }, { $set: { role: 'STAFF' } });
     }

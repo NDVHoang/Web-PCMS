@@ -68,8 +68,8 @@ export default function StaffPaymentsPage() {
     refetchInterval: 30000,
   });
 
-  const pendingPayments = payments.filter((p: any) => p.status === 'PENDING');
-  const otherPayments = payments.filter((p: any) => p.status !== 'PENDING');
+  const pendingPayments = payments.filter((p: any) => p.status === 'PENDING' || p.status === 'FAILED');
+  const otherPayments = payments.filter((p: any) => p.status !== 'PENDING' && p.status !== 'FAILED');
 
   const createInvoiceMutation = useMutation({
     mutationFn: (data: any) => paymentService.createInvoice(data),
@@ -158,7 +158,7 @@ export default function StaffPaymentsPage() {
       case "PENDING": return <span className="px-3 py-1 bg-orange-900/50 border border-orange-800 text-orange-500 rounded-full text-xs font-bold">CHỜ THANH TOÁN</span>;
       case "SUCCESS": return <span className="px-3 py-1 bg-teal-900/50 border border-teal-800 text-teal-500 rounded-full text-xs font-bold">ĐÃ THANH TOÁN</span>;
       case "FAILED": return <span className="px-3 py-1 bg-red-900/50 border border-red-800 text-red-500 rounded-full text-xs font-bold">THẤT BẠI</span>;
-      case "REFUNDED": return <span className="px-3 py-1 bg-gray-800 border border-gray-700 text-gray-400 rounded-full text-xs font-bold">ĐÃ HOÀN TIỀN</span>;
+      case "REFUNDED": return <span className="px-3 py-1 bg-gray-800 border border-gray-700 text-gray-400 rounded-full text-xs font-bold">ĐÃ GHI HOÀN TIỀN</span>;
       default: return <span className="px-3 py-1 bg-gray-800 border border-gray-700 text-gray-400 rounded-full text-xs font-bold">{status}</span>;
     }
   };
@@ -215,7 +215,7 @@ export default function StaffPaymentsPage() {
                     {p.method && <div className="text-xs text-gray-500 mt-1">({p.method})</div>}
                   </td>
                   <td className="p-4 text-right space-x-2">
-                    {p.status === "PENDING" && (
+                    {(p.status === "PENDING" || p.status === "FAILED") && (
                       <button
                         onClick={() => {
                           setSelectedInvoice(p);
@@ -344,8 +344,8 @@ export default function StaffPaymentsPage() {
                   onChange={setPaymentMethod}
                   options={[
                     { label: "Tiền mặt (CASH)", value: "CASH" },
-                    { label: "Chuyển khoản (TRANSFER)", value: "BANK_TRANSFER" },
-                    { label: "Thẻ (CARD)", value: "CREDIT_CARD" },
+                    { label: "Chuyển khoản (TRANSFER)", value: "TRANSFER" },
+                    { label: "Thẻ (CARD)", value: "CARD" },
                     { label: "VNPAY (Online)", value: "VNPAY" },
                   ]}
                 />

@@ -568,7 +568,6 @@ describe('Grooming & Spa (e2e)', () => {
     });
 
     let invoiceId: string;
-    let txId: string;
 
     it('1. [PATCH] Nhân viên quầy thực hiện Check-in hợp lệ -> Trạng thái chuyển sang IN_PROGRESS', async () => {
       await request(app.getHttpServer())
@@ -587,23 +586,17 @@ describe('Grooming & Spa (e2e)', () => {
 
       expect(res.body.success).toBe(true);
       expect(res.body.data.amount).toBe(220000); // 200k dịch vụ + 10% VAT
-      invoiceId = res.body.data.invoiceId;
+      invoiceId = res.body.data._id;
     });
 
-    it('3. [POST] Thực hiện thanh toán qua cổng và xử lý webhook thành công', async () => {
-      txId = `tx-grooming-flow-${Date.now()}`;
-      await request(app.getHttpServer())
-        .post('/api/v1/payments/checkout-sessions')
-        .set('Authorization', `Bearer ${staffToken}`)
-        .set('x-idempotency-key', txId)
-        .send({ invoiceId, paymentMethod: 'VNPAY' })
-        .expect(201);
+    it('3. Nhân viên xác nhận thu tiền tại quầy', async () => {
+      const paid = await request(app.getHttpServer())
+        .patch('/api/v1/payments/' + invoiceId + '/pay')
+        .set('Authorization', 'Bearer ' + staffToken)
+        .send({ paymentMethod: 'CASH' })
+        .expect(200);
 
-      await request(app.getHttpServer())
-        .post('/api/v1/payments/webhook')
-        .set('x-hmac-signature', 'valid-signature')
-        .send({ txId })
-        .expect(201);
+      expect(paid.body.data.status).toBe('SUCCESS');
     });
 
     it('4. [Database Verification] Xác minh lịch hẹn đã chuyển sang COMPLETED', async () => {
