@@ -30,3 +30,11 @@ export type SheetKey = keyof typeof sheetLabels;
 export function reportFilename(period: ReportPeriod) {
   return `PCMS_${period.dateFrom}_${period.dateTo}.xlsx`;
 }
+
+export function revenueTable({ revenue }: ReportData) {
+  return {
+    name: sheetLabels.revenue,
+    headers: ["Kỳ báo cáo", "Doanh thu (VND)"],
+    rows: revenue.map(({ date, revenue }) => [date, revenue]),
+  };
+}
