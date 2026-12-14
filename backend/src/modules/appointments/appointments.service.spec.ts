@@ -245,3 +245,56 @@ describe('Duplicate medical bookings', () => {
     await expect(book()).rejects.toBe(failure);
   });
 });
+
+describe('Owner cancellation', () => {
+  it('records the owner, cancellation reason and status change in the audit log', async () => {
+    const { service, appointment, audit } = booking();
+    const { ownerId, _id } = appointment;
+    await expect(
+      service.cancelByOwner(_id.toString(), ownerId.toString(), 'Reschedule'),
+    ).resolves.toEqual({ appointmentId: _id, status: AppointmentStatus.CANCELLED });
+    expect(appointment).toMatchObject({
+      status: AppointmentStatus.CANCELLED,
+      cancelReason: 'Reschedule',
+      cancelledBy: ownerId,
+    });
+    expect(appointment.save).toHaveBeenCalledTimes(1);
+    expect(audit.createLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        performedBy: ownerId,
+        targetUserId: ownerId,
+        oldValue: { status: AppointmentStatus.SCHEDULED },
+        newValue: { status: AppointmentStatus.CANCELLED, cancelReason: 'Reschedule' },
+      }),
+    );
+  });
+  it('denies a different owner without writes', async () => {
+    const { service, appointment, audit } = booking();
+    await expect(
+      service.cancelByOwner(
+        appointment._id.toString(),
+        new Types.ObjectId().toString(),
+        'Changed plans',
+      ),
+    ).rejects.toThrow('Không có quyền');
+    expect(appointment.save).not.toHaveBeenCalled();
+    expect(audit.createLog).not.toHaveBeenCalled();
+  });
+  it.each([
+    AppointmentStatus.IN_PROGRESS,
+    AppointmentStatus.COMPLETED,
+    AppointmentStatus.CANCELLED,
+  ])('protects %s appointments', async status => {
+    const { service, appointment, audit } = booking();
+    appointment.status = status;
+    await expect(
+      service.cancelByOwner(
+        appointment._id.toString(),
+        appointment.ownerId.toString(),
+        'Reschedule',
+      ),
+    ).rejects.toThrow('SCHEDULED');
+    expect(appointment.save).not.toHaveBeenCalled();
+    expect(audit.createLog).not.toHaveBeenCalled();
+  });
+});
