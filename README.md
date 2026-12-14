@@ -69,14 +69,6 @@ npm run start --prefix frontend
 
 Chạy hai lệnh cuối ở hai terminal riêng sau khi dừng server dev. Next.js tự tạo `next-env.d.ts` khi dev, build hoặc chạy `npx next typegen` trong `frontend/`. Thiết lập biến `NEXT_PUBLIC_*` trước khi build. Khi chạy e2e hiện có, dành một DB demo độc lập đã seed vì test có thao tác xóa dữ liệu. Lệnh là `npm run test:e2e --prefix backend -- --runInBand`.
 
-## Đọc mã nguồn luồng đặt lịch khám
-
-1. Khi chủ nuôi gửi biểu mẫu, [`onSubmitMedical`](frontend/src/app/(with-navbar)/owner/appointments/page.tsx) gọi [`createMedicalAppointment`](frontend/src/services/appointment.service.ts) để gửi `POST /api/v1/medical-appointments` kèm header `x-idempotency-key`.
-2. [Controller](backend/src/modules/appointments/appointments.controller.ts) từ chối yêu cầu thiếu header này. Nếu có, controller chuyển dữ liệu đặt lịch và khóa cho [`AppointmentsService.createMedical`](backend/src/modules/appointments/appointments.service.ts).
-3. Nếu tìm thấy lịch hẹn có cùng khóa, service trả về mã lịch hẹn cũ với `isDuplicate: true`. Với yêu cầu mới, service kiểm tra thú cưng, bác sĩ và lịch trực. Nếu khung giờ của bác sĩ đã có người đặt, service báo lỗi `SLOT_CONFLICT`.
-
-Xem [bài kiểm thử đặt lịch đồng thời](backend/test/appointments.e2e-spec.ts) để biết cách mô phỏng hai yêu cầu đặt cùng một khung giờ.
-
 ## Kịch bản báo cáo
 
 - **5 phút tổng quan.** Nêu bài toán và bốn vai trò. Chủ nuôi tạo hồ sơ, chọn bác sĩ và đặt lịch khám. Nhân viên duyệt và tiếp nhận. Bác sĩ nhập bệnh án và kê đơn. Nhân viên lập hóa đơn, đối chiếu tổng tiền và thu tại quầy. Quản trị viên xem doanh thu.
