@@ -3,6 +3,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { PrescriptionsService } from './prescriptions.service';
 import { PrescriptionsController } from './prescriptions.controller';
 import { CdssService } from './cdss.service';
+import { AiAllergyCheckService } from './ai-allergy-check.service';
+import { RedisModule } from '../redis/redis.module';
 import { Prescription, PrescriptionSchema } from './schemas/prescription.schema';
 import { PetsModule } from '../pets/pets.module';
 import { MedicationsModule } from '../medications/medications.module';
@@ -29,9 +31,10 @@ import {
     PetsModule,
     MedicationsModule,
     InventoryModule,
+    RedisModule,
   ],
   controllers: [PrescriptionsController],
-  providers: [PrescriptionsService, CdssService],
+  providers: [PrescriptionsService, CdssService, AiAllergyCheckService],
   exports: [PrescriptionsService, CdssService],
 })
 export class PrescriptionsModule {}

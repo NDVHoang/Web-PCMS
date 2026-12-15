@@ -355,6 +355,20 @@ export async function searchMedications(keyword: string): Promise<Medicine[]> {
 
 // ─── 7. Kê đơn thuốc – POST /prescriptions ───────────────────────────────────
 
+export type AiAllergyCheckResult = {
+  status: "REVIEW" | "NO_MATCH" | "INSUFFICIENT_DATA";
+  pairs: { allergy: string; activeComponent: string }[];
+};
+
+export async function checkPrescriptionAllergy(appointmentId: string, medicationId: string) {
+  const response = await api.post<{ data: AiAllergyCheckResult }>(
+    "/prescriptions/ai-allergy-check",
+    { appointmentId, medicationId },
+    { timeout: 20_000 },
+  );
+  return response.data.data;
+}
+
 export interface CreatePrescriptionPayload {
   petId: string;
   medicalRecordId?: string;

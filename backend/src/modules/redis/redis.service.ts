@@ -28,6 +28,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     await this.redisClient.set(key, value, 'EX', seconds);
   }
 
+  async reserveWithExpiry(key: string, seconds: number): Promise<boolean> {
+    return (await this.redisClient.set(key, '1', 'EX', seconds, 'NX')) === 'OK';
+  }
+
   // Thêm token vào blacklist với thời gian sống (TTL)
   async addToBlacklist(token: string, remainingSeconds: number): Promise<void> {
     const key = `blacklist:${token}`;

@@ -775,6 +775,8 @@ export default function MedicalWorkspacePage({ appointmentId }: WorkspacePagePro
                 )}
                 <fieldset disabled={!!savedPrescriptionId}>
                   <PrescriptionTab
+                    key={appointmentId}
+                    appointmentId={appointmentId}
                     petAllergies={appointment.pet.allergies ?? []}
                     items={form.prescriptions}
                     onChange={(items) => handleFormChange("prescriptions", items)}

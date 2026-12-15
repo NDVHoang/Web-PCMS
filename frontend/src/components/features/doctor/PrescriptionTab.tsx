@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useRef, useEffect } from "react";
 import type { Medicine, PrescriptionItem } from "@/types/doctor";
-import { searchMedications } from "@/services/doctorApi";
+import { checkPrescriptionAllergy, searchMedications, type AiAllergyCheckResult } from "@/services/doctorApi";
 import CdssAlert from "./CdssAlert";
 import { FaSearch, FaTrash, FaPills, FaPlus } from "react-icons/fa";
 import { toast } from "sonner";
@@ -22,7 +22,54 @@ async function checkCDSSInteractions(
   return { hasAllergy: false, message: "" };
 }
 
+const aiStatusLabels: Record<AiAllergyCheckResult["status"], string> = {
+  REVIEW: "Cần rà soát khả năng trùng tên hoặc tên đồng nghĩa",
+  NO_MATCH: "Không phát hiện liên hệ trong dữ liệu đã kiểm tra",
+  INSUFFICIENT_DATA: "Không đủ dữ liệu để đối chiếu",
+};
+
+function AiAllergyCheck({ appointmentId, medicationId }: { appointmentId: string; medicationId: string }) {
+  const [result, setResult] = useState<AiAllergyCheckResult | "pending" | "error" | null>(null);
+
+  async function check() {
+    setResult("pending");
+    try {
+      setResult(await checkPrescriptionAllergy(appointmentId, medicationId));
+    } catch {
+      setResult("error");
+    }
+  }
+
+  return (
+    <div className="mt-2 min-w-44 text-xs font-normal text-foreground/80">
+      <button type="button" onClick={check} disabled={result === "pending"}
+        className="rounded-lg border border-neutral-light px-2 py-1 text-left hover:bg-primary-light/10 disabled:opacity-50 dark:border-neutral-dark">
+        {result === "pending" ? "Đang kiểm tra…" : "Kiểm tra dị ứng bằng AI"}
+      </button>
+      <div role="status" className="mt-1">
+        {result === "error" && "Chưa kiểm tra được bằng AI. Hãy thử lại sau."}
+        {result && typeof result === "object" && (
+          <>
+            <p className={result.status === "REVIEW" ? "font-semibold text-danger" : undefined}>
+              {aiStatusLabels[result.status]}
+            </p>
+            {result.pairs.length > 0 && (
+              <ul className="mt-1 list-disc pl-4">
+                {result.pairs.map((pair, index) => (
+                  <li key={index}>Dị ứng: {pair.allergy} · Hoạt chất: {pair.activeComponent}</li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
+      <p>Chỉ đối chiếu hoạt chất; kết quả để tham khảo.</p>
+    </div>
+  );
+}
+
 interface PrescriptionTabProps {
+  appointmentId: string;
   petAllergies: string[];
   items: PrescriptionItem[];
   onChange: (items: PrescriptionItem[]) => void;
@@ -31,6 +78,7 @@ interface PrescriptionTabProps {
 
 
 export default function PrescriptionTab({
+  appointmentId,
   petAllergies,
   items,
   onChange,
@@ -220,7 +268,10 @@ export default function PrescriptionTab({
                   className="bg-white dark:bg-secondary-dark/30 hover:bg-primary-light/10 dark:hover:bg-primary-dark/10 transition-colors"
                 >
                   <td className="px-4 py-4 font-medium text-foreground/60">{idx + 1}</td>
-                  <td className="px-4 py-4 font-semibold text-primary-dark dark:text-primary-light">{item.medicineName}</td>
+                  <td className="px-4 py-4 font-semibold text-primary-dark dark:text-primary-light">
+                    {item.medicineName}
+                    <AiAllergyCheck key={item.medicineId} appointmentId={appointmentId} medicationId={item.medicineId} />
+                  </td>
                   <td className="px-4 py-4">
                     <input
                       type="text"

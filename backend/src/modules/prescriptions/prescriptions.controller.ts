@@ -1,4 +1,6 @@
-import { Controller, Get, Post, Patch, Body, Param, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, UseGuards, Request, HttpCode } from '@nestjs/common';
+import { AiAllergyCheckService } from './ai-allergy-check.service';
+import { AiAllergyCheckDto } from './dto/ai-allergy-check.dto';
 import { PrescriptionsService } from './prescriptions.service';
 import { CreatePrescriptionDto } from './dto';
 import { UpdatePrescriptionStatusDto } from './dto/update-prescription-status.dto';
@@ -14,7 +16,17 @@ import { UserRole } from '../users/schemas/user.schema';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Controller('api/v1/prescriptions')
 export class PrescriptionsController {
-  constructor(private readonly prescriptionsService: PrescriptionsService) {}
+  constructor(
+    private readonly prescriptionsService: PrescriptionsService,
+    private readonly aiAllergyCheck: AiAllergyCheckService,
+  ) {}
+
+  @Post('ai-allergy-check')
+  @HttpCode(200)
+  @Roles(UserRole.DOCTOR)
+  async checkAllergy(@Request() req: { user: { userId: string } }, @Body() dto: AiAllergyCheckDto) {
+    return { success: true, data: await this.aiAllergyCheck.check(req.user.userId, dto) };
+  }
 
   @Post()
   @Roles(UserRole.DOCTOR)

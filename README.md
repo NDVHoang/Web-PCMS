@@ -57,6 +57,12 @@ Cần Node.js 24 LTS, npm và Docker Compose v2 trở lên. Lượt rà soát tr
    | Bác sĩ | `doctor@example.invalid` |
    | Quản trị viên | `admin@example.invalid` |
 
+## Đối chiếu dị ứng bằng AI (tùy chọn)
+
+Điền `AI_BASE_URL` (địa chỉ gốc API, ví dụ `https://provider.example/v1`), `AI_API_KEY` và `AI_MODEL` trong `backend/.env.local`, rồi khởi động lại backend. Model OpenAI-compatible cần hỗ trợ Chat Completions và chế độ JSON (`response_format: json_object`). Không đưa API key vào frontend.
+
+Trong lịch hẹn được phân công, thêm thuốc rồi chọn **Kiểm tra dị ứng bằng AI**. Backend gửi tên chất gây dị ứng và tên hoạt chất tới nhà cung cấp đã cấu hình; không gửi toàn bộ hồ sơ. Dùng dữ liệu giả lập khi demo và chỉ bật với dữ liệu thật nếu nhà cung cấp được phép xử lý dữ liệu đó. Cảnh báo chỉ để tham khảo, không kiểm tra tá dược và không thay đổi CDSS khi lưu đơn. Nếu bỏ trống cấu hình, tính năng AI không khả dụng nhưng luồng kê đơn vẫn hoạt động như trước.
+
 ## Build và kiểm thử
 
 ```powershell
